@@ -4,7 +4,7 @@ Updated automatically from published GitHub release notes, newest first.
 
 <!-- BEGIN AUTOMATED RELEASE NOTES -->
 
-## 1.4.1 — à paraître
+## 1.4.1 — 2026-12-05
 
 - **Menu clic droit** dans les champs de saisie (pseudo, recherche, durée) et dans
   le journal : Couper, Copier, Coller, Tout sélectionner. Le collage d'un lien
