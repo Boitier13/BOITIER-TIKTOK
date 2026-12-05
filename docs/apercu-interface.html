@@ -29,18 +29,26 @@
   *{box-sizing:border-box}
   html,body{height:100%}
   body{
-    margin:0; background:#c9cfdc; padding:28px 0; color:var(--text);
+    margin:0; background:#c9cfdc; padding:12px; color:var(--text);
     font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
-    display:flex; flex-direction:column; align-items:center; gap:14px;
+    display:flex; flex-direction:column; align-items:center; gap:10px;
+    overflow-x:hidden;
   }
-  .note{font:13px "Segoe UI",system-ui,sans-serif;color:#3d4759;max-width:1360px;
-        padding:0 24px;text-align:center;line-height:1.5}
+  .barre{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;
+         font:12px "Segoe UI",system-ui,sans-serif;color:#3d4759}
+  .barre button{border:1px solid #b3bbcd;background:#f4f6fb;color:#2c3346;border-radius:8px;
+         padding:5px 12px;font:600 12px "Segoe UI",system-ui,sans-serif;cursor:pointer}
+  .barre button.on{background:#5267e8;border-color:#5267e8;color:#fff}
+  .note{font:12px "Segoe UI",system-ui,sans-serif;color:#3d4759;text-align:center;
+        line-height:1.5;max-width:900px}
   .note b{color:#1d2433}
   /* Fenêtre 1360 × 1000 comme root.geometry() dans gui.py */
+  .cadre{flex:none;overflow:hidden}
   .window{
     width:1360px; height:1000px; background:var(--bg); border-radius:6px;
     box-shadow:0 24px 70px rgba(16,21,33,.35);
     display:flex; flex-direction:column; overflow:hidden;
+    transform-origin:top left;
   }
   .outer{padding:20px 24px; display:flex; flex-direction:column; flex:1; min-height:0}
 
@@ -146,13 +154,16 @@
 </head>
 <body>
 
-<p class="note">
-  <b>Aperçu reconstitué</b> à partir de <code>src/glass_ui.py</code> et <code>src/gui.py</code>
-  (mêmes couleurs, textes et proportions). Les onglets et le thème sombre sont cliquables.
-  Ce n'est pas l'application en cours d'exécution : elle nécessite Windows.
-</p>
+<div class="barre">
+  <span>Taille :</span>
+  <button id="fit" class="on" onclick="setZoom('fit')">Ajuster</button>
+  <button onclick="setZoom(1)">100 %</button>
+  <button onclick="setZoom(.75)">75 %</button>
+  <button onclick="setZoom(.55)">55 %</button>
+</div>
 
-<div class="window">
+<div class="cadre" id="cadre">
+<div class="window" id="fenetre">
   <div class="outer">
 
     <header>
@@ -308,11 +319,42 @@
   </div>
 </div>
 
+</div>
+
+<p class="note">
+  <b>Aperçu reconstitué</b> à partir de <code>src/glass_ui.py</code> et <code>src/gui.py</code>
+  (mêmes couleurs, textes et proportions). Les onglets et le thème sombre sont cliquables.
+  Ce n'est pas l'application en cours d'exécution : elle nécessite Windows.
+</p>
+
 <script>
   function tab(i){
     document.querySelectorAll('.tabbar button').forEach((b,j)=>b.classList.toggle('on',i===j));
     document.querySelectorAll('.panel').forEach((p,j)=>p.classList.toggle('on',i===j));
   }
+
+  // La fenêtre fait 1360 px : on la réduit pour qu'elle tienne dans le panneau.
+  var mode = 'fit';
+  function setZoom(value){
+    mode = value;
+    document.querySelectorAll('.barre button').forEach(function (b) {
+      b.classList.toggle('on', b.getAttribute('onclick') === "setZoom('" + value + "')"
+                             || b.getAttribute('onclick') === 'setZoom(' + value + ')');
+    });
+    layout();
+  }
+  function layout(){
+    var fenetre = document.getElementById('fenetre');
+    var cadre = document.getElementById('cadre');
+    var dispo = Math.max(320, document.documentElement.clientWidth - 24);
+    var facteur = mode === 'fit' ? Math.min(1, dispo / 1360) : Number(mode);
+    fenetre.style.transform = 'scale(' + facteur + ')';
+    cadre.style.width = Math.round(1360 * facteur) + 'px';
+    cadre.style.height = Math.round(1000 * facteur) + 'px';
+  }
+  window.addEventListener('resize', layout);
+  window.addEventListener('DOMContentLoaded', layout);
+  layout();
 </script>
 </body>
 </html>
