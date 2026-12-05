@@ -50,6 +50,16 @@ l'aperçu du ZIP.
 - **Connexion TikTok** par export de cookies Chrome lorsque TikTok l'exige.
 - **Interface entièrement en français**, thème clair ou sombre.
 
+## Où sont enregistrées les vidéos
+
+Par défaut : **`Vidéos\BOITIER TIKTOK LIVE`** dans votre dossier personnel,
+accessible depuis l'Explorateur Windows. Le bouton **Choisir…** de la barre
+latérale permet de viser un autre dossier (un disque externe, par exemple),
+et **Ouvrir** affiche l'emplacement courant.
+
+Les champs de saisie acceptent le clic droit (Couper, Copier, Coller, Tout
+sélectionner), ainsi que le journal pour copier un message d'erreur.
+
 ## Qualité et données
 
 | Réglage | Usage | Remarque |

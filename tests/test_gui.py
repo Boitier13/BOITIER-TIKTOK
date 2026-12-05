@@ -367,3 +367,47 @@ def test_login_failure_shows_connection_badge(app):
     assert app.status_text.get() == "Connexion requise"
     app._set_controls()
     assert app.status_text.get() == "Connexion requise"
+
+
+def test_desktop_fields_have_a_right_click_menu(app):
+    """Sans menu contextuel, impossible de coller un pseudo au clic droit."""
+    assert app.target_entry._entry.bind("<Button-3>")
+    assert app.creator_search_entry._entry.bind("<Button-3>")
+    assert app.recording_search_entry._entry.bind("<Button-3>")
+    assert app.log.bind("<Button-3>")
+
+
+def test_recordings_go_to_a_user_visible_folder(app):
+    """Le dossier par défaut doit être retrouvable depuis l'Explorateur."""
+    from app_paths import default_recordings_dir
+    expected = str(default_recordings_dir())
+    assert app.output.get() == expected
+    assert "BOITIER TIKTOK LIVE" in expected
+
+
+def test_choosing_a_folder_changes_where_recordings_are_saved(app, monkeypatch, tmp_path):
+    chosen = tmp_path / "Videos"
+    chosen.mkdir()
+    monkeypatch.setattr(gui.filedialog, "askdirectory", lambda **k: str(chosen))
+    app._browse()
+    assert app.output.get() == str(chosen)
+    app._start_creator("alice")
+    assert app.manager.options[-1]["output"] == str(chosen)
+
+
+def test_cancelling_folder_choice_keeps_the_current_folder(app, monkeypatch):
+    before = app.output.get()
+    monkeypatch.setattr(gui.filedialog, "askdirectory", lambda **k: "")
+    app._browse()
+    assert app.output.get() == before
+
+
+def test_settings_without_folder_fall_back_to_the_videos_folder(app):
+    """Une configuration vide ou héritée ne doit pas produire un chemin invalide."""
+    from app_paths import default_recordings_dir
+    app.settings_path.write_text(json.dumps({"output": ""}))
+    fresh = gui.RecorderApp(app.root, app.root_dir)
+    try:
+        assert fresh.output.get() == str(default_recordings_dir())
+    finally:
+        fresh.checker.stop()
