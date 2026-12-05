@@ -9,13 +9,24 @@ plusieurs créateurs en même temps, aucune limite imposée par le logiciel.
 
 ## Télécharger, décompresser, ouvrir
 
-1. Ouvrez **Releases** et téléchargez **`BOITIER-TIKTOK-LIVE-1.4.0-Windows-x64.zip`**.
-2. Clic droit sur le ZIP → **Extraire tout**. Gardez le dossier extrait intact.
-3. Ouvrez **`BOITIER TIKTOK LIVE.exe`**.
-4. Saisissez un pseudo TikTok ou un lien LIVE complet, puis cliquez sur
-   **Démarrer l'enregistrement**.
-5. Cliquez sur **Tout arrêter** (ou **Arrêter la sélection**) quand vous avez terminé.
-   Attendez la fin de la **Sauvegarde**, puis utilisez **Lire la vidéo**.
+**Une seule adresse :** <https://github.com/Boitier13/BOITIER-TIKTOK/releases/latest>
+
+Elle pointe toujours vers la version la plus récente. Sur cette page, téléchargez
+le fichier dont le nom se termine par **`Windows-x64.zip`** :
+
+| Fichier | À qui il sert |
+| --- | --- |
+| `BOITIER-TIKTOK-LIVE-x.y.z-Windows-x64.zip` | **L'application.** C'est celui-ci qu'il faut. |
+| `BOITIER-TIKTOK-LIVE-x.y.z-Source.zip` | Développeurs uniquement. |
+| `SHA256SUMS.txt` | Vérification d'intégrité. Facultatif. |
+
+Extrayez le ZIP dans un dossier neuf, puis ouvrez `BOITIER TIKTOK LIVE.exe`.
+
+
+Au premier lancement, saisissez un pseudo TikTok ou un lien LIVE complet, puis
+cliquez sur **Démarrer l'enregistrement**. Pour arrêter un seul créateur, faites
+un clic droit sur sa ligne et choisissez **Arrêter l'enregistrement**. Attendez
+toujours la fin de la **Sauvegarde** avant de fermer la fenêtre.
 
 **Inutile d'installer Python, pip, FFmpeg ou d'avoir les droits administrateur.**
 Au premier enregistrement, l'application télécharge FFmpeg 9.0.2 depuis Gyan.dev
