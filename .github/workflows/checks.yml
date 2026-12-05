@@ -51,7 +51,20 @@ jobs:
           $engine = python -c "import sys;sys.path.insert(0,'src');from video_engine import ensure_ffmpeg;print(ensure_ffmpeg('build/ci-engine'))"
           Split-Path $engine | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Regression tests
-        run: python -m pytest -q -rf --tb=long
+        id: win_tests
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          python -m pytest -q -rf --tb=line 2>&1 | Tee-Object -FilePath pytest-report.txt
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Publier l'échec en annotation (Windows)
+        if: steps.win_tests.outcome == 'failure'
+        shell: pwsh
+        run: |
+          $report = (Get-Content pytest-report.txt -Tail 40) -join ' '
+          $report = $report -replace '%','%25' -replace "`r",'' -replace "`n",' '
+          Write-Output "::error title=Rapport pytest Windows::$report"
+          exit 1
       - name: Audit runtime dependencies
         run: python -m pip_audit -r requirements-lock.txt --no-deps --disable-pip --format json --output dependency-audit.json
       - name: Build portable release
