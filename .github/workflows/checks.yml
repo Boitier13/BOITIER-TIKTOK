@@ -80,7 +80,14 @@ jobs:
         run: |
           gh release view "$env:GITHUB_REF_NAME" *> $null
           if ($LASTEXITCODE -ne 0) {
-            gh release create "$env:GITHUB_REF_NAME" --title "BOITIER TIKTOK LIVE $($env:GITHUB_REF_NAME.TrimStart('v'))" --generate-notes --draft
+            # Publication directe : plus aucune étape manuelle après le tag.
+            $notes = "docs/release-$($env:GITHUB_REF_NAME.TrimStart('v')).md"
+            if (-not (Test-Path $notes)) { $notes = $null }
+            if ($notes) {
+              gh release create "$env:GITHUB_REF_NAME" --title "BOITIER TIKTOK LIVE $($env:GITHUB_REF_NAME.TrimStart('v'))" --notes-file $notes
+            } else {
+              gh release create "$env:GITHUB_REF_NAME" --title "BOITIER TIKTOK LIVE $($env:GITHUB_REF_NAME.TrimStart('v'))" --generate-notes
+            }
           }
           gh release upload "$env:GITHUB_REF_NAME" `
             release-artifacts/BOITIER-TIKTOK-LIVE-1.4.2-Windows-x64.zip `
