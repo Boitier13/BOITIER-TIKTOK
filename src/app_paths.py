@@ -14,6 +14,20 @@ def data_dir():
     return Path(override).expanduser().resolve() if override else application_dir() / "data"
 
 
+def default_recordings_dir():
+    """Dossier Vidéos de l'utilisateur : facile à retrouver depuis l'Explorateur.
+
+    Si ce dossier n'existe pas (compte sans profil complet), on retombe sur le
+    dossier de l'application afin de ne jamais viser un chemin invalide.
+    """
+    home = Path.home()
+    for name in ("Videos", "Vidéos", "Videos"):
+        candidate = home / name
+        if candidate.is_dir():
+            return candidate / "BOITIER TIKTOK LIVE"
+    return application_dir() / "recordings"
+
+
 def worker_command():
     if getattr(sys, "frozen", False):
         return [str(application_dir() / "recorder-worker.exe"), "--worker"]

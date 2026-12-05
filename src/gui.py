@@ -5,6 +5,8 @@ import math
 import os
 import queue
 import shutil
+import subprocess
+import sys
 import threading
 import time
 import tkinter as tk
@@ -17,7 +19,7 @@ import customtkinter as ctk
 from glass_ui import Button, Entry, PillSwitch, ChoicePills, build_shell, palette
 from glass_ui import label as native_label
 from glass_ui import CARD as CTK_CARD
-from glass_ui import configure_if_changed, set_if_changed
+from glass_ui import attach_log_menu, configure_if_changed, set_if_changed
 
 from core.recording_library import (RecordingIndex, format_duration, format_quality,
                                     format_size, scan_recordings)
@@ -25,7 +27,7 @@ from creator_monitor import CreatorHistory, CreatorStatusChecker
 from gui_backend import parse_target
 from multi_backend import MultiRecorder
 from utils.login_store import has_login, load_login_settings, read_cookie_export, save_login_settings
-from app_paths import application_dir, data_dir
+from app_paths import application_dir, data_dir, default_recordings_dir
 
 ROOT_DIR = data_dir()
 BG, CARD, FIELD, TEXT, MUTED, LINE, PINK, TEAL = (
@@ -56,7 +58,7 @@ class RecorderApp:
         self.dark_mode = tk.BooleanVar(value=bool(settings.get("dark_mode", False)))
         self._set_palette()
         self.target = tk.StringVar(value="")
-        self.output = tk.StringVar(value=settings.get("output", str(self.root_dir / "recordings")))
+        self.output = tk.StringVar(value=settings.get("output") or str(default_recordings_dir()))
         self.quality = tk.StringVar(value=settings.get("quality", "480p")
                                     if settings.get("quality") in QUALITY_LABELS.values() else "480p")
         self.quality_display = tk.StringVar(value=QUALITY_NAMES[self.quality.get()])
@@ -218,6 +220,9 @@ class RecorderApp:
         self.creators.configure(yscrollcommand=scrollbar.set)
         self.creators.pack(side="left", fill="both", expand=True)
         self.creators.bind("<<TreeviewSelect>>", self._select_creator)
+        # Clic droit : agir sur le créateur visé sans changer la sélection multiple.
+        for sequence in ("<Button-3>", "<Control-Button-1>"):
+            self.creators.bind(sequence, self._creator_menu)
 
         creator_actions = ttk.Frame(creators, style="Card.TFrame")
         creator_actions.pack(side="bottom", before=creator_table, fill="x", pady=(12, 0))
@@ -276,6 +281,7 @@ class RecorderApp:
         self.log = tk.Text(activity, bg=FIELD, fg=MUTED, insertbackground=TEXT, relief="flat",
                            wrap="word", padx=12, pady=12, font=("Consolas", 10), state="disabled")
         self.log.pack(fill="both", expand=True)
+        attach_log_menu(self.log)
         ttk.Label(activity, text="Journaux techniques complets : dossier data (fichier .log).",
                   style="Muted.TLabel").pack(anchor="w", pady=(8, 0))
 
@@ -344,6 +350,59 @@ class RecorderApp:
                 errors.append(str(exc))
         if errors:
             self.notice.set(errors[0])
+
+    def _creator_menu(self, event):
+        """Menu clic droit sur un créateur : arrêter, enregistrer, vérifier, retirer."""
+        row = self.creators.identify_row(event.y) if event is not None else ""
+        if row:
+            # Le clic droit cible cette ligne sans détruire une sélection existante.
+            self.creators.selection_set(row)
+            self.selected_creator.set(row)
+        creator = row or next(iter(self.creators.selection()), "")
+        if not creator:
+            return "break"
+        session = next((s for s in self.manager.snapshot() if s["creator"] == creator), {})
+        state = session.get("state")
+        running = state not in (None, "finished", "error")
+        busy = state in ("connecting", "recording", "finalizing", "stopping")
+
+        menu = tk.Menu(self.creators, tearoff=False)
+        menu.add_command(label=f"Arrêter l'enregistrement de @{creator}",
+                         command=lambda: self._stop_one(creator),
+                         state="normal" if running else "disabled")
+        menu.add_command(label=f"Enregistrer @{creator} maintenant",
+                         command=lambda: self._record_one(creator),
+                         state="normal" if not running else "disabled")
+        menu.add_separator()
+        menu.add_command(label="Vérifier s'il est en direct",
+                         command=lambda: self._check_creators([creator]))
+        menu.add_command(label="Retirer de la liste",
+                         command=self._remove_selected,
+                         state="disabled" if busy else "normal")
+        try:
+            menu.tk_popup(event.x_root, event.y_root)
+        except tk.TclError:
+            pass
+        finally:
+            try:
+                menu.grab_release()
+            except tk.TclError:
+                pass
+        return "break"
+
+    def _stop_one(self, creator):
+        if self.manager.stop(creator):
+            self.notice.set(f"Arrêt de @{creator}. Gardez la fenêtre ouverte pendant la sauvegarde.")
+        else:
+            self.notice.set(f"@{creator} n'est pas en cours d'enregistrement.")
+        self._refresh_creators()
+        self._set_controls()
+
+    def _record_one(self, creator):
+        try:
+            self._start_creator(creator)
+        except (ValueError, OSError, RuntimeError) as exc:
+            self.notice.set(str(exc))
 
     def _stop_selected(self):
         for creator in self.creators.selection():
@@ -776,7 +835,10 @@ class RecorderApp:
         path = Path(self.output.get())
         try:
             path.mkdir(parents=True, exist_ok=True)
-            os.startfile(str(path))
+            if sys.platform == "win32":
+                os.startfile(str(path))
+            else:
+                subprocess.Popen(["xdg-open", str(path)])
         except OSError as exc:
             messagebox.showerror("Ouverture impossible", str(exc), parent=self.root)
 
@@ -830,11 +892,10 @@ class RecorderApp:
             self._open_folder()
             return
         try:
-            if os.name == "nt":
-                import subprocess
+            if sys.platform == "win32":
                 subprocess.Popen(["explorer", "/select,", str(path)])
             else:
-                os.startfile(str(path.parent))
+                subprocess.Popen(["xdg-open", str(path.parent)])
         except OSError as exc:
             messagebox.showerror("Ouverture impossible", str(exc), parent=self.root)
 

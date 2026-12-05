@@ -52,9 +52,12 @@ class FakeManager:
         return creator
 
     def stop(self, creator):
+        # Contrat du vrai MultiRecorder : True si une session a été arrêtée.
+        if creator not in self.jobs or self.jobs[creator]["state"] in ("finished", "error"):
+            return False
         self.stopped.append(creator)
-        if creator in self.jobs:
-            self.jobs[creator]["state"] = "stopping"
+        self.jobs[creator]["state"] = "stopping"
+        return True
 
     def stop_all(self):
         for creator in list(self.jobs):
@@ -367,3 +370,108 @@ def test_login_failure_shows_connection_badge(app):
     assert app.status_text.get() == "Connexion requise"
     app._set_controls()
     assert app.status_text.get() == "Connexion requise"
+
+
+def test_desktop_fields_have_a_right_click_menu(app):
+    """Sans menu contextuel, impossible de coller un pseudo au clic droit."""
+    assert app.target_entry._entry.bind("<Button-3>")
+    assert app.creator_search_entry._entry.bind("<Button-3>")
+    assert app.recording_search_entry._entry.bind("<Button-3>")
+    assert app.log.bind("<Button-3>")
+
+
+def test_recordings_go_to_a_user_visible_folder(app):
+    """Le dossier par défaut doit être retrouvable depuis l'Explorateur."""
+    from app_paths import default_recordings_dir
+    expected = str(default_recordings_dir())
+    assert app.output.get() == expected
+    assert "BOITIER TIKTOK LIVE" in expected
+
+
+def test_choosing_a_folder_changes_where_recordings_are_saved(app, monkeypatch, tmp_path):
+    chosen = tmp_path / "Videos"
+    chosen.mkdir()
+    monkeypatch.setattr(gui.filedialog, "askdirectory", lambda **k: str(chosen))
+    app._browse()
+    assert app.output.get() == str(chosen)
+    app._start_creator("alice")
+    assert app.manager.options[-1]["output"] == str(chosen)
+
+
+def test_cancelling_folder_choice_keeps_the_current_folder(app, monkeypatch):
+    before = app.output.get()
+    monkeypatch.setattr(gui.filedialog, "askdirectory", lambda **k: "")
+    app._browse()
+    assert app.output.get() == before
+
+
+def test_settings_without_folder_fall_back_to_the_videos_folder(app):
+    """Une configuration vide ou héritée ne doit pas produire un chemin invalide."""
+    from app_paths import default_recordings_dir
+    app.settings_path.write_text(json.dumps({"output": ""}))
+    fresh = gui.RecorderApp(app.root, app.root_dir)
+    try:
+        assert fresh.output.get() == str(default_recordings_dir())
+    finally:
+        fresh.checker.stop()
+
+
+def test_right_click_on_a_creator_stops_only_that_one(app):
+    """Le clic droit doit cibler une ligne sans arrêter les autres captures."""
+    app._start_creator("alice")
+    app._start_creator("bob")
+    app._start_creator("carol")
+    app.manager.jobs["alice"]["state"] = "recording"
+    app.manager.jobs["bob"]["state"] = "recording"
+    app.manager.jobs["carol"]["state"] = "recording"
+
+    app._stop_one("bob")
+
+    assert app.manager.stopped == ["bob"]
+    assert app.manager.jobs["alice"]["state"] == "recording"
+    assert app.manager.jobs["carol"]["state"] == "recording"
+
+
+def test_stopping_an_idle_creator_explains_instead_of_failing(app):
+    app.history.add("alice")
+    app._stop_one("alice")
+    assert app.manager.stopped == []
+    assert "pas en cours" in app.notice.get()
+
+
+def test_creator_menu_offers_stop_for_a_running_session(app):
+    app._start_creator("alice")
+    app.manager.jobs["alice"]["state"] = "recording"
+    menus = []
+
+    class FakeMenu:
+        def __init__(self, *a, **k):
+            self.entries = []
+            menus.append(self)
+
+        def add_command(self, label=None, command=None, state=None, **k):
+            self.entries.append((label, state))
+
+        def add_separator(self):
+            pass
+
+        def tk_popup(self, *a):
+            pass
+
+        def grab_release(self):
+            pass
+
+    event = type("E", (), {"x": 0, "y": 0, "x_root": 0, "y_root": 0})()
+    # identify_row dépend de l'affichage : on cible explicitement la ligne du créateur.
+    monkeypatch = pytest.MonkeyPatch()
+    monkeypatch.setattr(gui.tk, "Menu", FakeMenu)
+    monkeypatch.setattr(app.creators, "identify_row", lambda y: "alice")
+    try:
+        app._creator_menu(event)
+    finally:
+        monkeypatch.undo()
+
+    assert menus, "un menu doit être construit"
+    labels = {label: state for label, state in menus[0].entries}
+    assert any("Arrêter l'enregistrement de @alice" in k for k in labels)
+    assert labels["Arrêter l'enregistrement de @alice"] == "normal"

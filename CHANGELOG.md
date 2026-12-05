@@ -4,6 +4,20 @@ Updated automatically from published GitHub release notes, newest first.
 
 <!-- BEGIN AUTOMATED RELEASE NOTES -->
 
+## 1.4.1 — à paraître
+
+- **Menu clic droit** dans les champs de saisie (pseudo, recherche, durée) et dans
+  le journal : Couper, Copier, Coller, Tout sélectionner. Le collage d'un lien
+  LIVE fonctionne enfin au clic droit, comme dans un champ Windows normal.
+- **Clic droit sur un créateur** : « Arrêter l'enregistrement de @pseudo »,
+  « Enregistrer maintenant », « Vérifier s'il est en direct », « Retirer de la
+  liste ». Les entrées s'activent ou se grisent selon l'état réel de la session.
+- **Choix du dossier visible** : deux boutons « Choisir… » et « Ouvrir » dans la
+  barre latérale, au lieu du seul « Ouvrir le dossier ».
+- **Nouvel emplacement par défaut** : `Vidéos\BOITIER TIKTOK LIVE`, pour retrouver
+  les enregistrements depuis l'Explorateur sans chercher le dossier de
+  l'application. Une configuration existante reste respectée.
+
 ## 1.4.0 — 2026-12-05
 
 [Release notes and downloads](https://github.com/Boitier13/BOITIER-TIKTOK/releases/tag/v1.4.0)

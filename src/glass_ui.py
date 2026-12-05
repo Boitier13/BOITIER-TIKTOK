@@ -1,4 +1,6 @@
 """Contrôles natifs adaptés au DPI et coquille d'interface cohérente."""
+import tkinter as tk
+
 import customtkinter as ctk
 from tkinter import ttk
 from customtkinter.windows.widgets.core_rendering import DrawEngine
@@ -46,10 +48,90 @@ class StateMixin:
         return all(disabled if s == "disabled" else not disabled for s in states)
 
 
+def attach_context_menu(entry):
+    """Ajoute un menu clic droit : couper, copier, coller, tout sélectionner.
+
+    Tk n'offre aucun menu contextuel natif sous Windows : sans cela, l'utilisateur
+    ne peut pas corriger un pseudo au clic droit comme dans n'importe quel champ.
+    """
+
+    def show_menu(event):
+        if str(entry.cget("state")) == "disabled":
+            return None
+        menu = tk.Menu(entry, tearoff=False)
+        try:
+            has_selection = bool(entry.selection_present())
+        except tk.TclError:
+            has_selection = False
+        try:
+            has_clipboard = bool(entry.clipboard_get())
+        except tk.TclError:
+            has_clipboard = False
+        menu.add_command(label="Couper", accelerator="Ctrl+X",
+                         command=lambda: entry.event_generate("<<Cut>>"),
+                         state="normal" if has_selection else "disabled")
+        menu.add_command(label="Copier", accelerator="Ctrl+C",
+                         command=lambda: entry.event_generate("<<Copy>>"),
+                         state="normal" if has_selection else "disabled")
+        menu.add_command(label="Coller", accelerator="Ctrl+V",
+                         command=lambda: entry.event_generate("<<Paste>>"),
+                         state="normal" if has_clipboard else "disabled")
+        menu.add_separator()
+        menu.add_command(label="Tout sélectionner", accelerator="Ctrl+A",
+                         command=lambda: entry.event_generate("<<SelectAll>>"))
+        try:
+            menu.tk_popup(event.x_root, event.y_root)
+        except tk.TclError:
+            pass
+        finally:
+            try:
+                menu.grab_release()
+            except tk.TclError:
+                pass
+        return "break"
+
+    # Button-3 : clic droit sous Windows/Linux ; Control-Button-1 : macOS.
+    for sequence in ("<Button-3>", "<Control-Button-1>"):
+        entry.bind(sequence, show_menu)
+    return entry
+
+
+def attach_log_menu(text_widget):
+    """Menu clic droit pour le journal : copier un message d'erreur."""
+
+    def show_menu(event):
+        menu = tk.Menu(text_widget, tearoff=False)
+        try:
+            has_selection = bool(text_widget.tag_ranges("sel"))
+        except tk.TclError:
+            has_selection = False
+        menu.add_command(label="Copier", accelerator="Ctrl+C",
+                         command=lambda: text_widget.event_generate("<<Copy>>"),
+                         state="normal" if has_selection else "disabled")
+        menu.add_separator()
+        menu.add_command(label="Tout sélectionner", accelerator="Ctrl+A",
+                         command=lambda: text_widget.tag_add("sel", "1.0", "end"))
+        try:
+            menu.tk_popup(event.x_root, event.y_root)
+        except tk.TclError:
+            pass
+        finally:
+            try:
+                menu.grab_release()
+            except tk.TclError:
+                pass
+        return "break"
+
+    for sequence in ("<Button-3>", "<Control-Button-1>"):
+        text_widget.bind(sequence, show_menu)
+    return text_widget
+
+
 class Entry(StateMixin, ctk.CTkEntry):
     def __init__(self, master, **kw):
         super().__init__(master, height=38, corner_radius=10, border_color=LINE,
                          fg_color=FIELD, text_color=TEXT, font=("Segoe UI", 13), **kw)
+        attach_context_menu(self._entry)
 
 
 class Button(StateMixin, ctk.CTkButton):
@@ -244,7 +326,13 @@ def build_shell(app):
               justify="left"), (0, 3))
     app.storage_label = put(label(setup, variable=app.storage_text, muted=True, size=11,
                                   wraplength=275), (0, 5))
-    put(Button(setup, text="Ouvrir le dossier", command=app._open_folder), (0, 16))
+    folder_actions = ctk.CTkFrame(setup, fg_color="transparent")
+    put(folder_actions, (0, 16))
+    folder_actions.columnconfigure((0, 1), weight=1, uniform="folder")
+    Button(folder_actions, text="Choisir…", command=app._browse).grid(
+        row=0, column=0, sticky="ew", padx=(0, 6))
+    Button(folder_actions, text="Ouvrir", command=app._open_folder).grid(
+        row=0, column=1, sticky="ew")
 
     put(label(setup, "Qualité vidéo", bold=True), (2, 5))
     app.quality_switch = put(ChoicePills(setup, values=["Originale", "480p"],
