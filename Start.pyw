@@ -1,4 +1,5 @@
-"""Source launcher; portable release users open TikTok Live Recorder.exe."""
+"""Lanceur depuis les sources ; les utilisateurs du paquet portable ouvrent
+« BOITIER TIKTOK LIVE.exe »."""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))

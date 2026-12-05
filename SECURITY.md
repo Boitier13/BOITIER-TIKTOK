@@ -1,45 +1,44 @@
-# Security
+# Sécurité
 
-## Verify a release
+## Vérifier une release
 
-Download only assets attached to a release in this repository. Compare a ZIP's
-hash with that release's `SHA256SUMS.txt`, for example:
+Téléchargez uniquement les fichiers attachés à une release de ce dépôt. Comparez
+l'empreinte du ZIP avec le `SHA256SUMS.txt` de cette release, par exemple :
 
 ```powershell
-Get-FileHash .\TikTok-Live-Recorder-1.3.0-Windows-x64.zip -Algorithm SHA256
+Get-FileHash .\BOITIER-TIKTOK-LIVE-1.4.0-Windows-x64.zip -Algorithm SHA256
 ```
 
-The release security report records the exact artifact hash, antivirus engine,
-signature version, scan date and result. Reports distinguish a completed scan
-from a failed or unavailable scanner. A zero-detection result is not proof that
-software is harmless or that future definitions will agree.
+Le rapport de sécurité de la release enregistre l'empreinte exacte de l'artefact,
+le moteur antivirus, la version de signatures, la date d'analyse et le résultat.
+Les rapports distinguent une analyse terminée d'un analyseur indisponible. Un
+résultat sans détection n'est pas une preuve d'innocuité.
 
-The executable is currently **unsigned**. No Microsoft, GitHub or antivirus
-vendor certification is claimed. The project does not ask users to disable
-antivirus, add exclusions or bypass browser security warnings.
+L'exécutable est actuellement **non signé**. Aucune certification Microsoft,
+GitHub ou d'un éditeur antivirus n'est revendiquée. Le projet ne demande jamais
+de désactiver l'antivirus, d'ajouter des exclusions ou de contourner un
+avertissement du navigateur.
 
-## Release checks
+## Contrôles de release
 
-- Regression tests, including worker isolation, cookie domain scoping, redaction,
-  panel membership, speaker ambiguity and FFmpeg download hash rejection.
-- A fresh dependency resolution lock and `pip-audit` report for shipped runtime
-  packages. It checks known advisories, not unknown vulnerabilities.
-- Source and archive checks excluding credentials, recordings, private data and
-  developer-specific absolute paths.
-- Offline smoke tests of the packaged GUI runtime and companion worker.
-- Antivirus scanning of the extracted portable app and its ZIP, with the actual
-  scan result and hashes published separately.
-- Public build instructions, dependency inventory, source and license notices.
+- Tests de régression : isolation des workers, portée des cookies par domaine,
+  masquage des secrets, validation des options IPC, refus des empreintes FFmpeg
+  non conformes, vérification de la présence de l'audio.
+- Résolution de dépendances fraîche et rapport `pip-audit` pour les paquets
+  d'exécution livrés. Il couvre les avis connus, pas les vulnérabilités inconnues.
+- Contrôles du contenu de l'archive excluant identifiants, enregistrements,
+  données privées et chemins absolus propres au développeur.
+- Auto-tests hors ligne de l'interface empaquetée et du worker companion.
+- Analyse antivirus de l'application extraite et de son ZIP, avec le rapport réel.
 
-FFmpeg is downloaded separately on first use from the upstream distributor.
-The app pins its version, HTTPS URL and SHA-256. It does not execute downloaded
-Python or update its own code. Local and CI scans of the app ZIP do not, by
-themselves, scan that later FFmpeg download; any engine scan is reported
-separately.
+## Ce que l'application ne fait pas
 
-## Report a vulnerability
+Aucune mise à jour automatique du code, aucun UPX, aucune obfuscation, aucun
+enregistrement d'écran, aucune prise de son par le microphone, aucun démarrage
+automatique, aucune télémétrie. L'application télécharge le flux média du LIVE.
 
-Use the repository's **Security → Report a vulnerability** option if available.
-Otherwise open an issue requesting a private contact route without including
-exploit details or secrets. Never post cookies, access tokens or private
-recordings. This is a community project without a guaranteed response SLA.
+## Signaler un problème
+
+N'incluez jamais de cookies, de fichier `cookies.local.json`, d'identifiants de
+session ni d'enregistrement dans un ticket public. Utilisez les canaux privés
+prévus par le dépôt pour tout élément sensible.

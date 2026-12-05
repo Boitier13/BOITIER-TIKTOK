@@ -36,7 +36,7 @@ def test_login_is_required_before_saving_and_bad_import_keeps_working_settings(t
         save_login_settings(tmp_path, {"tt-target-idc": "test"})
     assert load_login_settings(tmp_path) == {"sessionid": "FAKE_WORKING_SESSION"}
     for data in (exported(cookie(value="")), exported(cookie("tt-target-idc", "test"))):
-        with pytest.raises(ValueError, match="No TikTok login"):
+        with pytest.raises(ValueError, match="Aucune connexion TikTok"):
             parse_cookie_export(data)
 
 
@@ -67,7 +67,7 @@ def test_import_bounds_file_size_and_reports_invalid_json_without_contents(tmp_p
         read_cookie_export(path)
     assert "FAKE_SECRET" not in str(error.value)
     path.write_bytes(b" " * (1024 * 1024 + 1))
-    with pytest.raises(ValueError, match="too large"):
+    with pytest.raises(ValueError, match="volumineux"):
         read_cookie_export(path)
 
 

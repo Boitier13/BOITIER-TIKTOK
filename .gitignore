@@ -10,14 +10,12 @@ data/
 recordings/
 *.mp4
 *.flv
-*.panel-assets/
 cookies*.json
 *cookies-export*.json
 tiktok-recorder-cookies.json
-src/telegram.json
 *.session*
-gui-settings.json
 creators.json
+gui-settings.json
 .recording-*/
 release-tests/
 local-app/

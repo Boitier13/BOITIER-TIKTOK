@@ -30,7 +30,7 @@ def find_ffmpeg(root):
     if custom:
         path = Path(custom).expanduser()
         if not path.is_file():
-            raise ValueError("TIKTOK_RECORDER_FFMPEG does not point to a file.")
+            raise ValueError("La variable TIKTOK_RECORDER_FFMPEG ne désigne pas un fichier.")
         return str(path.resolve())
     cache = cached_engine(root)
     if all((cache / name).is_file() for name in ("ffmpeg.exe", "ffprobe.exe", "installed.json")):
@@ -46,7 +46,7 @@ def extract_engine(archive, destination):
         for name in ("ffmpeg.exe", "ffprobe.exe"):
             matches = [i for i in bundle.infolist() if i.filename.endswith("/bin/" + name)]
             if len(matches) != 1 or not 0 < matches[0].file_size <= MAX_ARCHIVE_BYTES:
-                raise ValueError("The video engine archive has unexpected contents.")
+                raise ValueError("L'archive du moteur vidéo a un contenu inattendu.")
             with bundle.open(matches[0]) as source, (destination / (name + ".tmp")).open("wb") as target:
                 shutil.copyfileobj(source, target)
             (destination / (name + ".tmp")).replace(destination / name)
@@ -61,7 +61,10 @@ def ensure_ffmpeg(root, progress=lambda message: None, stop_event=None):
     if existing:
         return existing
     if os.name != "nt":
-        raise RuntimeError("Install FFmpeg and ffprobe with your system package manager, then try again.")
+        raise RuntimeError(
+            "Moteur vidéo absent : installez FFmpeg et ffprobe (checksum vérifié à "
+            "chaque téléchargement) avec le gestionnaire de paquets du système, "
+            "puis réessayez.")
     destination = cached_engine(root)
     destination.parent.mkdir(parents=True, exist_ok=True)
     lock = destination.with_suffix(".lock")
@@ -75,11 +78,11 @@ def ensure_ffmpeg(root, progress=lambda message: None, stop_event=None):
             existing = find_ffmpeg(root)
             if existing:
                 return existing
-            progress("Waiting for video engine preparation…")
+            progress("Préparation du moteur vidéo en cours…")
             if time.monotonic() > deadline:
-                raise RuntimeError("Video engine preparation timed out. Close other sessions and try again.")
+                raise RuntimeError("La préparation du moteur vidéo a expiré. Fermez les autres sessions et réessayez.")
             if stop_event and stop_event.wait(.5):
-                raise RuntimeError("Recording stopped before video engine preparation completed.")
+                raise RuntimeError("Enregistrement arrêté avant la fin de la préparation du moteur vidéo.")
             if not stop_event:
                 time.sleep(.5)
     archive_path = None
@@ -87,30 +90,30 @@ def ensure_ffmpeg(root, progress=lambda message: None, stop_event=None):
         existing = find_ffmpeg(root)
         if existing:
             return existing
-        progress("Preparing video engine — downloading once (about 110 MB)…")
-        request = urllib.request.Request(ARCHIVE_URL, headers={"User-Agent": "TikTok-Live-Recorder/1.0"})
+        progress("Préparation du moteur vidéo : téléchargement unique (environ 110 Mo)…")
+        request = urllib.request.Request(ARCHIVE_URL, headers={"User-Agent": "BOITIER-TIKTOK-LIVE/1.0"})
         digest = hashlib.sha256()
         with tempfile.NamedTemporaryFile(dir=destination.parent, suffix=".download", delete=False) as target:
             archive_path = Path(target.name)
             with urllib.request.urlopen(request, timeout=30) as response:
                 if not response.url.startswith("https://"):
-                    raise ValueError("Refusing an insecure video engine download.")
+                    raise ValueError("Téléchargement non sécurisé du moteur vidéo refusé.")
                 total, received, last = int(response.headers.get("Content-Length", 0)), 0, -1
                 while chunk := response.read(1024 * 1024):
                     if stop_event and stop_event.is_set():
-                        raise RuntimeError("Recording stopped during video engine preparation.")
+                        raise RuntimeError("Enregistrement arrêté pendant la préparation du moteur vidéo.")
                     received += len(chunk)
                     if received > MAX_ARCHIVE_BYTES:
-                        raise ValueError("The video engine download exceeds its size limit.")
+                        raise ValueError("Le téléchargement du moteur vidéo dépasse sa taille maximale.")
                     target.write(chunk)
                     digest.update(chunk)
                     percent = int(received * 100 / total) if total else 0
                     if percent // 10 != last:
                         last = percent // 10
-                        progress(f"Preparing video engine — {min(100, percent)}%")
+                        progress(f"Préparation du moteur vidéo : {min(100, percent)} %")
         if digest.hexdigest() != ARCHIVE_SHA256:
-            raise ValueError("Video engine checksum did not match. The download was rejected; try again later.")
-        progress("Preparing video engine — verifying and unpacking…")
+            raise ValueError("L'empreinte du moteur vidéo ne correspond pas. Téléchargement refusé ; réessayez plus tard.")
+        progress("Préparation du moteur vidéo : vérification et extraction…")
         extract_engine(archive_path, destination)
         (destination / "installed.json").write_text(json.dumps({
             "version": VERSION, "url": ARCHIVE_URL, "archive_sha256": ARCHIVE_SHA256,

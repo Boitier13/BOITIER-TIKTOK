@@ -1,25 +1,31 @@
-TikTok Login Exporter for Chrome
+Exportateur de connexion TikTok pour Chrome
 
-Install once
-1. In Chrome, open chrome://extensions.
-2. Turn on Developer mode.
-3. Click Load unpacked.
-4. Select this tiktok-cookie-exporter folder (the folder containing manifest.json).
+Installer une seule fois
+1. Dans Chrome, ouvrez chrome://extensions.
+2. Activez le mode développeur.
+3. Cliquez sur « Charger l'extension non empaquetée ».
+4. Sélectionnez ce dossier tiktok-cookie-exporter (celui qui contient manifest.json).
 
-Connect the recorder
-1. Sign into https://www.tiktok.com in the same Chrome profile.
-2. Open https://www.tiktok.com/@example_host/live.
-   Confirm you can watch the LIVE in Chrome.
-3. Click Chrome's Extensions puzzle button, then TikTok Login Exporter.
-4. Click Export TikTok login. Chrome downloads tiktok-recorder-cookies.json.
-5. In TikTok LIVE Recorder, choose TikTok login, then Import cookies.
-6. Select the downloaded JSON file. The recorder saves the login; try recording again.
+Relier l'enregistreur
+1. Connectez-vous à https://www.tiktok.com dans ce même profil Chrome.
+2. Ouvrez https://www.tiktok.com/@exemple_createur/live.
+   Vérifiez que vous voyez bien le LIVE dans Chrome.
+3. Cliquez sur le bouton « extensions » de Chrome, puis sur
+   « Exportateur de connexion TikTok ».
+4. Cliquez sur « Exporter la connexion TikTok ».
+   Chrome télécharge tiktok-recorder-cookies.json.
+5. Dans BOITIER TIKTOK LIVE, ouvrez « Connexion TikTok », puis
+   « Importer les cookies ».
+6. Sélectionnez le fichier JSON téléchargé. L'enregistreur sauvegarde la
+   connexion ; relancez l'enregistrement.
 
-Your login file stays local and contains account access information. Do not
-share it or paste its contents into chat. The extension reads only cookies
-for tiktok.com when you press Export; it has no background process or network
-uploads. You can remove the downloaded file after the recorder imports it.
+Votre fichier de connexion reste local et contient des informations d'accès au
+compte. Ne le partagez pas et ne collez pas son contenu dans une conversation.
+L'extension ne lit les cookies de tiktok.com que lorsque vous cliquez sur
+Exporter ; elle n'a ni processus en arrière-plan ni envoi vers Internet.
+Vous pouvez supprimer le fichier téléchargé après l'import.
 
-If TikTok logs you out or the recorder says login required again, sign into
-TikTok in Chrome and export/import a fresh file. A login does not grant access
-to a LIVE your account cannot watch in the browser.
+Si TikTok vous déconnecte ou si l'enregistreur redemande une connexion,
+reconnectez-vous dans Chrome puis exportez et importez un nouveau fichier.
+Une connexion ne donne pas accès à un LIVE que votre compte ne peut pas
+regarder dans le navigateur.

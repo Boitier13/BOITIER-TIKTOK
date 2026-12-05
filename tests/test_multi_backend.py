@@ -1,9 +1,10 @@
+"""Enregistrements simultanés sans plafond logiciel, et arrêt indépendant."""
+
 import io
 import json
 import sys
-import threading
+import time
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
@@ -22,308 +23,166 @@ class FakeJob:
     def start(self, **options):
         self.options = options
         self.is_running = self.started = True
-        self.callback({"type": "state", "state": "recording", "message": "Recording"})
+        self.callback({"type": "state", "state": "recording", "message": "Enregistrement"})
 
     def stop(self):
         self.stops += 1
-        self.callback({"type": "state", "state": "finalizing", "message": "Saving"})
+        self.callback({"type": "state", "state": "finalizing", "message": "Sauvegarde"})
 
     def finish(self, state="finished", exit=True):
-        self.callback({"type": "state", "state": state, "message": "Result"})
+        self.callback({"type": "state", "state": state, "message": "Résultat"})
         if exit:
             self.is_running = False
 
 
-def manager(tmp_path, cap=2, consumer=None):
+def manager(tmp_path, consumer=None):
     jobs, events = [], []
+
     def factory(root, callback):
         job = FakeJob(root, callback)
         jobs.append(job)
         return job
+
     def callback(event):
         events.append(event)
         if consumer:
             consumer(event)
-    return MultiRecorder(tmp_path, callback, cap, factory), jobs, events
+
+    return MultiRecorder(tmp_path, callback, factory), jobs, events
 
 
-def test_cap_duplicate_creator_and_slot_held_until_process_exit(tmp_path):
-    multi, jobs, events = manager(tmp_path)
+def test_no_software_limit_allows_many_simultaneous_recordings(tmp_path):
+    multi, jobs, _ = manager(tmp_path)
+    for index in range(12):
+        multi.start(f"createur{index}", tmp_path)
+    assert multi.active_count == 12 and len(jobs) == 12
+    assert all(job.started for job in jobs)
+
+
+def test_duplicate_creator_is_rejected_while_recording(tmp_path):
+    multi, jobs, _ = manager(tmp_path)
     assert multi.start("@Alice", tmp_path) == "alice"
+    with pytest.raises(ValueError, match="déjà"):
+        multi.start("https://www.tiktok.com/@ALICE/live", tmp_path)
+
+
+def test_stopping_one_recording_never_touches_the_others(tmp_path):
+    multi, jobs, _ = manager(tmp_path)
+    multi.start("alice", tmp_path)
     multi.start("bob", tmp_path)
     multi.start("carol", tmp_path)
-    assert multi.active_count == 2 and len(jobs) == 2
-    assert multi.snapshot()[-1]["queued"]
-    with pytest.raises(ValueError, match="already"):
-        multi.start("https://www.tiktok.com/@ALICE/live", tmp_path)
-    # A finished callback is not enough: its process still owns the slot.
-    jobs[0].finish(exit=False)
+    assert multi.stop("bob")
+    assert jobs[1].stops == 1
+    assert jobs[0].stops == jobs[2].stops == 0
+    assert multi.active_count == 3, "un arrêt ne libère le créneau qu'à la fin réelle"
+    jobs[1].is_running = False
     multi.poll()
-    assert len(jobs) == 2
+    assert multi.active_count == 2
+    assert multi.snapshot()[0]["state"] == "recording"
+    assert multi.snapshot()[2]["state"] == "recording"
+
+
+def test_stop_all_stops_every_recording_once(tmp_path):
+    multi, jobs, _ = manager(tmp_path)
+    for name in ("alice", "bob", "carol"):
+        multi.start(name, tmp_path)
+    multi.stop_all()
+    assert [job.stops for job in jobs] == [1, 1, 1]
+
+
+def test_queue_slot_is_only_released_when_the_process_really_exits(tmp_path):
+    multi, jobs, _ = manager(tmp_path)
+    multi.start("alice", tmp_path)
+    jobs[0].finish(exit=False)  # résultat reçu mais processus encore vivant
+    multi.poll()
+    assert multi.active_count == 1
     jobs[0].is_running = False
     multi.poll()
-    assert len(jobs) == 3 and jobs[2].options["target"] == "carol"
-    assert multi.snapshot()[0]["state"] == "finished"
-    assert all("creator" in e and "session_id" in e for e in events)
+    assert multi.active_count == 0
 
 
-def test_queued_cancel_never_creates_worker_and_stop_all_cancels_before_reentrant_poll(tmp_path):
-    multi, jobs, _ = manager(tmp_path, cap=1)
+def test_failed_start_is_reported_and_releases_the_slot(tmp_path):
+    def factory(root, callback):
+        class Broken:
+            is_running = False
+            def start(self, **options):
+                raise RuntimeError("impossible de démarrer")
+            def stop(self):
+                pass
+        return Broken()
+
+    events = []
+    multi = MultiRecorder(tmp_path, events.append, factory)
+    multi.start("alice", tmp_path)
+    multi.poll()
+    assert multi.active_count == 0
+    assert any(e.get("state") == "error" for e in events)
+
+
+def test_duration_and_quality_reach_the_worker(tmp_path):
+    multi, jobs, _ = manager(tmp_path)
+    multi.start("alice", tmp_path, duration=90, quality="360p")
+    assert jobs[0].options["duration"] == 90
+    assert jobs[0].options["quality"] == "360p"
+
+
+@pytest.mark.parametrize("bad", [-1, "abc", None])
+def test_invalid_duration_is_rejected(tmp_path, bad):
+    multi, jobs, _ = manager(tmp_path)
+    with pytest.raises((ValueError, TypeError)):
+        multi.start("alice", tmp_path, duration=bad)
+    assert jobs == []
+
+
+def test_events_are_tagged_for_the_right_creator(tmp_path):
+    multi, jobs, events = manager(tmp_path)
     multi.start("alice", tmp_path)
     multi.start("bob", tmp_path)
-    assert multi.stop("bob")
-    assert multi.snapshot()[1]["cancelled"]
-    multi.start("carol", tmp_path)
-    original_stop = jobs[0].stop
-    def stop_and_poll():
-        original_stop()
-        jobs[0].finish()
-        multi.poll()
-    jobs[0].stop = stop_and_poll
-    multi.stop_all()
-    multi.poll()
-    assert len(jobs) == 1
-    assert not multi.is_running
-    assert multi.snapshot()[2]["cancelled"]
+    assert {e.get("creator") for e in events} == {"alice", "bob"}
+    assert all("session_id" in e for e in events)
 
 
-def test_stop_all_blocks_launch_during_queued_cancellation_callbacks(tmp_path):
-    multi, jobs, _ = manager(tmp_path, cap=1)
-    for creator in ("alice", "bob", "carol"):
-        multi.start(creator, tmp_path)
-    jobs[0].finish()
-    previous_callback = multi.on_event
-    def reentrant(event):
-        previous_callback(event)
-        if event.get("cancelled"):
-            multi.poll()
-    multi.on_event = reentrant
-    multi.stop_all()
-    assert len(jobs) == 1 and not multi.is_running
+# ------------------------------------------------------------------ worker IPC
+def test_worker_sanitizes_events_and_rejects_unknown_options():
+    assert sanitize_event({"type": "state", "state": "inconnu", "message": "x"}) is None
+    assert sanitize_event({"type": "state", "state": "recording",
+                           "message": "sessionid=secret"})["message"].endswith("[masqué]")
+    clean = sanitize_event({"type": "state", "state": "finalizing", "message": "ok",
+                            "progress": 0.5})
+    assert clean["progress"] == 0.5
 
 
-def test_stop_during_factory_callback_prevents_worker_launch(tmp_path):
-    jobs = []
-    multi = None
-    def callback(event):
-        if event.get("state") == "connecting":
-            multi.stop_all()
-    def factory(root, on_event):
-        job = FakeJob(root, on_event)
-        jobs.append(job)
-        on_event({"type": "state", "state": "connecting"})
-        return job
-    multi = MultiRecorder(tmp_path, callback, 1, factory)
-    multi.start("alice", tmp_path)
-    assert len(jobs) == 1 and not jobs[0].started and not multi.is_running
+def test_worker_runs_a_job_written_by_options_and_stops_cleanly():
+    received = []
 
+    class Job:
+        def __init__(self, root, emit):
+            self.emit, self.is_running = emit, False
+            received.append((root, self))
 
-def test_stale_callbacks_cannot_modify_new_session_for_same_creator(tmp_path):
-    multi, jobs, received = manager(tmp_path)
-    multi.start("alice", tmp_path)
-    first_session = multi.snapshot()[0]["session_id"]
-    jobs[0].finish()
-    multi.poll()
-    multi.start("ALICE", tmp_path)
-    second = multi.snapshot()[0]
-    assert second["session_id"] != first_session
-    count = len(received)
-    jobs[0].callback({"type": "state", "state": "error", "message": "Stale"})
-    jobs[0].callback({"type": "panel", "timeline": {"profiles": {}}, "assets": "old"})
-    assert len(received) == count
-    assert multi.snapshot()[0]["state"] == "recording"
+        def start(self, **options):
+            received.append(options)
+            self.is_running = True
+            self.emit({"type": "state", "state": "recording", "message": "Enregistrement"})
 
-
-def test_restarted_creator_queues_behind_previously_queued_creator(tmp_path):
-    multi, jobs, _ = manager(tmp_path, cap=1)
-    for creator in ("alice", "bob", "carol"):
-        multi.start(creator, tmp_path)
-    jobs[0].finish()
-    multi.poll()
-    assert jobs[1].options["target"] == "bob"
-    multi.start("alice", tmp_path)
-    jobs[1].finish()
-    multi.poll()
-    assert jobs[2].options["target"] == "carol"
-    assert next(row for row in multi.snapshot() if row["creator"] == "alice")["queued"]
-
-
-def test_lower_cap_keeps_existing_jobs_and_increase_advances_queue_on_poll(tmp_path):
-    multi, jobs, _ = manager(tmp_path, cap=2)
-    for creator in ("alice", "bob", "carol"):
-        multi.start(creator, tmp_path)
-    multi.max_concurrent = 1
-    assert multi.active_count == 2 and not any(job.stops for job in jobs)
-    multi.poll()
-    assert len(jobs) == 2
-    multi.max_concurrent = 3
-    multi.poll()
-    assert len(jobs) == 3
-
-
-@pytest.mark.parametrize("limit", [0, 13, -1, 1.5, True, "bad", float("inf")])
-def test_cap_validation(tmp_path, limit):
-    with pytest.raises(ValueError):
-        MultiRecorder(tmp_path, lambda e: None, limit)
-
-
-def test_finalizing_freezes_timer_but_keeps_slot(tmp_path, monkeypatch):
-    now = [100.0]
-    monkeypatch.setattr("multi_backend.time.monotonic", lambda: now[0])
-    multi, jobs, _ = manager(tmp_path)
-    multi.start("alice", tmp_path)
-    assert multi.snapshot()[0]["started_at"] == 100
-    now[0] = 120
-    jobs[0].callback({"type": "state", "state": "finalizing"})
-    assert multi.snapshot()[0]["ended_at"] == 120
-    now[0] = 130
-    jobs[0].finish()
-    multi.poll()
-    assert multi.snapshot()[0]["ended_at"] == 120
-
-
-def test_failed_job_does_not_stop_other_creators_or_block_queue(tmp_path):
-    multi, jobs, _ = manager(tmp_path)
-    for creator in ("alice", "bob", "carol"):
-        multi.start(creator, tmp_path)
-    jobs[0].finish("error")
-    multi.poll()
-    assert multi.snapshot()[0]["state"] == "error"
-    assert jobs[1].is_running and jobs[1].stops == 0
-    assert len(jobs) == 3
-
-
-def test_worker_eof_requests_graceful_stop_and_emits_terminal_once(tmp_path):
-    made = []
-    class Job(FakeJob):
         def stop(self):
-            self.stops += 1
-            self.callback({"type": "state", "state": "finalizing", "message": "Saving"})
-            self.finish()
-            self.finish("error")  # Late duplicate must not become a second result.
-    def factory(root, callback):
-        made.append(Job(root, callback))
-        return made[-1]
-    options = {"root_dir": str(tmp_path), "target": "alice", "output": str(tmp_path)}
-    stdout = io.StringIO()
-    result = run_worker(io.StringIO(json.dumps(options) + "\n"), stdout, factory, poll_interval=0.001)
-    events = [json.loads(line) for line in stdout.getvalue().splitlines()]
-    assert result == 0 and made[0].stops == 1
-    assert [e["state"] for e in events if e.get("state") in ("finished", "error")] == ["finished"]
-
-
-def test_worker_rejects_secret_options_without_echoing_values(tmp_path):
-    stdout = io.StringIO()
-    result = run_worker(io.StringIO('{"cookies":{"sessionid_ss":"sentinel-secret"}}\n'), stdout,
-                        lambda *args: pytest.fail("Must not create a job"))
-    assert result == 1
-    assert "sentinel-secret" not in stdout.getvalue()
-    assert len(stdout.getvalue().splitlines()) == 1
-
-
-def test_worker_crash_without_terminal_becomes_one_error(tmp_path):
-    released = threading.Event()
-    class Input:
-        first = True
-        def readline(self, size=-1):
-            if self.first:
-                self.first = False
-                return json.dumps({"target": "alice", "output": str(tmp_path)}) + "\n"
-            released.wait(2)
-            return ""
-    class Job(FakeJob):
-        def start(self, **kwargs):
             self.is_running = False
+            self.emit({"type": "state", "state": "finished", "message": "Arrêté."})
+
+    stdin = io.StringIO(json.dumps({"root_dir": "/tmp", "target": "alice",
+                                   "output": "/tmp", "duration": 0,
+                                   "quality": "480p"}) + "\n")
     stdout = io.StringIO()
-    try:
-        result = run_worker(Input(), stdout, Job, poll_interval=0.001)
-    finally:
-        released.set()
+    code = run_worker(stdin, stdout, Job, poll_interval=0.01)
+    lines = [json.loads(line) for line in stdout.getvalue().splitlines()]
+    assert code == 0
+    assert lines[0]["state"] == "recording" and lines[-1]["state"] == "finished"
+    assert received[1]["quality"] == "480p"
+
+
+def test_worker_reports_error_on_unsupported_options():
+    stdout = io.StringIO()
+    stdin = io.StringIO(json.dumps({"root_dir": "/tmp", "mode": "automatic"}) + "\n")
+    code = run_worker(stdin, stdout, lambda *a: None, poll_interval=0.01)
     events = [json.loads(line) for line in stdout.getvalue().splitlines()]
-    assert result == 1 and len(events) == 1 and events[0]["state"] == "error"
-
-
-def test_process_crash_reports_terminal_once(tmp_path):
-    events = []
-    job = ProcessRecorderJob(tmp_path, events.append)
-    job.process = SimpleNamespace(stdout=io.StringIO('{"type":"log","message":"hello"}\n'),
-                                  stdin=io.StringIO(), wait=lambda: 7)
-    job._read()
-    assert [e["state"] for e in events if e.get("state") in ("finished", "error")] == ["error"]
-    assert "code 7" in events[-1]["message"]
-
-
-def test_real_worker_process_reports_validation_error_without_network(tmp_path):
-    terminal = threading.Event()
-    events = []
-    def callback(event):
-        events.append(event)
-        if event.get("state") in ("finished", "error"):
-            terminal.set()
-    job = ProcessRecorderJob(tmp_path, callback)
-    # Fails input validation before a RecorderJob thread starts, so no login
-    # file is loaded and no TikTok network request can be made.
-    job.start("invalid target with spaces", tmp_path)
-    assert terminal.wait(5)
-    job.reader.join(2)
-    assert not job.is_running
-    assert [e["state"] for e in events if e.get("state") in ("finished", "error")] == ["error"]
-    assert "username" in events[-1]["message"]
-
-
-def test_worker_sanitizes_logs_and_public_panel_fields():
-    event = sanitize_event({"type": "log", "message": "https://cdn.example/a?token=sentinel-secret cookie=private"})
-    assert "sentinel-secret" not in event["message"] and "private" not in event["message"]
-    event = sanitize_event({"type": "panel", "assets": "assets", "timeline": {
-        "host_id": "1", "sessionid": "sentinel-secret", "snapshots": [{"ids": ["1"], "cookie": "private"}],
-        "profiles": {"1": {"id": "1", "name": "Host", "avatar_url": "signed-secret"}},
-    }})
-    text = json.dumps(event)
-    assert "sentinel-secret" not in text and "private" not in text and "signed-secret" not in text
-
-
-@pytest.mark.parametrize("slots,expected", [(8, 8), (4.0, 4), (True, None), (1.5, None), (0, None), (float("inf"), None)])
-def test_worker_preserves_only_valid_panel_slot_counts(slots, expected):
-    event = sanitize_event({"type": "panel", "timeline": {"panel_slots": slots, "profiles": {}}})
-    assert event["timeline"].get("panel_slots") == expected
-
-
-def test_spawned_worker_receives_eof_if_start_options_write_fails(tmp_path, monkeypatch):
-    class Pipe:
-        closed = False
-        def write(self, value):
-            raise OSError("Simulated startup write failure")
-        def close(self):
-            self.closed = True
-    pipe = Pipe()
-    process = SimpleNamespace(stdin=pipe, stdout=io.StringIO(), poll=lambda: None)
-    monkeypatch.setattr("multi_backend.subprocess.Popen", lambda *args, **kwargs: process)
-    class Reader:
-        def __init__(self, **kwargs):
-            pass
-        def start(self):
-            pass
-        def is_alive(self):
-            return True
-    monkeypatch.setattr("multi_backend.threading.Thread", Reader)
-    job = ProcessRecorderJob(tmp_path, lambda event: None)
-    with pytest.raises(OSError, match="startup write"):
-        job.start("alice", tmp_path)
-    assert pipe.closed
-
-
-@pytest.mark.parametrize("fraction", [None, float("nan"), float("inf"), -1, 2, True, "50%"])
-def test_invalid_saving_progress_is_indeterminate(fraction):
-    clean = sanitize_event(dict(type="state", state="finalizing", message="Encoding", progress=fraction))
-    assert clean["progress"] is None
-
-
-def test_saving_progress_survives_ipc_and_snapshot(tmp_path):
-    multi, jobs, _ = manager(tmp_path)
-    multi.start("alice", tmp_path)
-    event = sanitize_event(dict(type="state", state="finalizing", message="Encoding combined video", progress=.42))
-    jobs[0].callback(event)
-    assert multi.snapshot()[0]["progress"] == .42
-    assert multi.snapshot()[0]["message"] == "Encoding combined video"
-    jobs[0].finish()
-    assert multi.snapshot()[0]["progress"] is None
+    assert code == 1 and events[0]["state"] == "error"

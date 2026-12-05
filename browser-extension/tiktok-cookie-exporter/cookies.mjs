@@ -25,7 +25,7 @@ export function normalizeCookies(cookies) {
 export function buildExport(cookies) {
   const selected = normalizeCookies(cookies);
   if (!selected.some(cookie => LOGIN_NAMES.has(cookie.name))) {
-    throw new Error("Sign into tiktok.com in this Chrome profile, open the LIVE, then try Export again.");
+    throw new Error("Connectez-vous à tiktok.com dans ce profil Chrome, ouvrez le LIVE, puis exportez à nouveau.");
   }
   return {
     format: "tiktok-recorder-cookies",

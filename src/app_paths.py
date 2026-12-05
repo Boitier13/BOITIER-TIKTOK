@@ -1,11 +1,12 @@
-"""Application files and portable user data, independent of the build machine."""
+"""Fichiers de l'application et données portables, indépendants de la machine."""
 import os
 import sys
 from pathlib import Path
 
 
 def application_dir():
-    return Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[1]
+    return (Path(sys.executable).resolve().parent if getattr(sys, "frozen", False)
+            else Path(__file__).resolve().parents[1])
 
 
 def data_dir():
@@ -17,3 +18,12 @@ def worker_command():
     if getattr(sys, "frozen", False):
         return [str(application_dir() / "recorder-worker.exe"), "--worker"]
     return [sys.executable, "-u", str(Path(__file__).with_name("recorder_worker.py"))]
+
+
+def icon_path():
+    """Icône de la fenêtre : fichier livré ou ressource embarquée par PyInstaller."""
+    bundled = Path(getattr(sys, "_MEIPASS", application_dir())) / "assets" / "btl-icon.png"
+    if bundled.exists():
+        return bundled
+    candidate = Path(__file__).resolve().parents[1] / "assets" / "btl-icon.png"
+    return candidate if candidate.exists() else None

@@ -1,171 +1,154 @@
-# TikTok Live Recorder
+# BOITIER TIKTOK LIVE (BTL)
 
-A Windows desktop app for recording TikTok LIVE conversations, with comments,
-a stable guest grid, and speaker highlights when participant data is available.
+Application Windows pour **enregistrer les LIVE TikTok** : vidéo **et** audio,
+plusieurs créateurs en même temps, aucune limite imposée par le logiciel.
 
-**[Download the Windows app](https://github.com/AckwellFoley/TikTok-Live-Recorder/releases/latest)** ·
-[Source code](https://github.com/AckwellFoley/TikTok-Live-Recorder) ·
-[Report a problem](https://github.com/AckwellFoley/TikTok-Live-Recorder/issues)
+**[Télécharger l'application Windows](https://github.com/Boitier13/BOITIER-TIKTOK/releases/latest)** ·
+[Code source](https://github.com/Boitier13/BOITIER-TIKTOK) ·
+[Signaler un problème](https://github.com/Boitier13/BOITIER-TIKTOK/issues)
 
-## Download, unzip, open
+## Télécharger, décompresser, ouvrir
 
-1. Open **Releases** above and download **`TikTok-Live-Recorder-1.3.0-Windows-x64.zip`**.
-2. Right-click the ZIP and choose **Extract All**. Keep the extracted folder together.
-3. Open **`TikTok Live Recorder.exe`** inside it.
-4. Enter a TikTok username or full LIVE link, then click **Start recording**.
-5. Click **Stop selected** when finished. Wait for saving to complete, then choose **Play latest**.
+1. Ouvrez **Releases** et téléchargez **`BOITIER-TIKTOK-LIVE-1.4.0-Windows-x64.zip`**.
+2. Clic droit sur le ZIP → **Extraire tout**. Gardez le dossier extrait intact.
+3. Ouvrez **`BOITIER TIKTOK LIVE.exe`**.
+4. Saisissez un pseudo TikTok ou un lien LIVE complet, puis cliquez sur
+   **Démarrer l'enregistrement**.
+5. Cliquez sur **Tout arrêter** (ou **Arrêter la sélection**) quand vous avez terminé.
+   Attendez la fin de la **Sauvegarde**, puis utilisez **Lire la vidéo**.
 
-**You do not need Python, pip, FFmpeg installed system-wide, or administrator access.**
-On the first recording, the app downloads FFmpeg 9.0.2 from Gyan.dev (about
-110 MB), verifies its pinned SHA-256 checksum, and unpacks it into its own data
-folder. The app shows progress. Later recordings reuse that download.
+**Inutile d'installer Python, pip, FFmpeg ou d'avoir les droits administrateur.**
+Au premier enregistrement, l'application télécharge FFmpeg 9.0.2 depuis Gyan.dev
+(environ 110 Mo), vérifie son empreinte SHA-256 et l'installe dans son dossier de
+données. Elle affiche la progression et réutilise ensuite ce moteur.
 
-Requirements: **Windows 10 or 11, 64-bit**, an internet connection, free disk
-space, and access to the creator's LIVE. Other operating systems are not tested
-or supported by this desktop release. Do not run the app inside the ZIP preview.
+Prérequis : **Windows 10 ou 11, 64 bits**, une connexion Internet, de l'espace
+disque libre et l'accès au LIVE du créateur. Ne lancez pas l'application depuis
+l'aperçu du ZIP.
 
-GitHub's green **Code → Download ZIP** button downloads the *source*. For the
-ready-to-run app, use the **Windows-x64.zip release asset** instead.
+## Ce que fait l'application
 
-## What it records
+- **Saisie d'un pseudo ou d'un lien LIVE TikTok**, avec validation stricte.
+- **Statut LIVE clair** : *EN DIRECT*, *Hors ligne*, *Vérification…*, *Échec*.
+  La vérification est **manuelle** (bouton « Vérifier si en direct ») et se fait
+  aussi automatiquement à l'ajout d'un créateur. Aucune surveillance permanente.
+- **Démarrage et arrêt manuels**, créateur par créateur ou pour toute une sélection.
+- **Vidéo et audio toujours enregistrés ensemble** ; un contrôle final vérifie
+  que la piste audio est bien présente.
+- **Enregistrements simultanés sans plafond logiciel** : chaque créateur utilise
+  son propre processus indépendant. Un incident sur l'un n'interrompt pas les autres.
+- **Qualité au choix** : **480p par défaut** (économie de données), **360p**
+  (économie maximale) ou **Originale** (qualité maximale). Si la qualité demandée
+  n'est pas diffusée par TikTok, l'application prend automatiquement la qualité
+  inférieure disponible et affiche la résolution réellement obtenue.
+- **Historique complet** : pseudo, date, durée, taille, qualité (résolution) et
+  état du fichier. Vous pouvez **lire**, **ouvrir le dossier** ou **supprimer**
+  un enregistrement.
+- **Dossier de destination** libre, avec contrôle de l'espace disque.
+- **Fiabilité** : sauvegarde progressive, dossier de récupération en cas
+  d'incident, exports atomiques et arrêt propre.
+- **Connexion TikTok** par export de cookies Chrome lorsque TikTok l'exige.
+- **Interface entièrement en français**, thème clair ou sombre.
 
-The **feed is always included**. Tick **Guests + speaker highlights**, **Comments**,
-or both. These selections determine exactly what gets saved:
+## Qualité et données
 
-| Guests | Comments | Combined video |
+| Réglage | Usage | Remarque |
 | --- | --- | --- |
-| Off | Off | Feed only, at its original resolution |
-| On | Off | Feed + guest grid |
-| Off | On | Comments + feed |
-| On | On | Comments + feed + guest grid |
+| **480p** (défaut) | Recommandé : bon compromis | Réduit fortement les données et l'espace disque |
+| **360p** | Économie maximale | Uniquement si le créateur diffuse cette qualité ; sinon qualité inférieure disponible |
+| **Originale** | Qualité maximale | Réseau et disque plus sollicités |
 
-Choose **Combined video** for one video containing the selected sections, or
-**Separate clips** for one clip per selected section. Separate mode keeps audio
-in the feed clip; guest and comment clips are silent and start at the same
-recording time. No additional clean-feed copy is kept in combined mode.
+L'application **télécharge directement** la variante choisie : aucun réencodage
+n'est effectué, la conversion finale ne fait que copier l'audio et la vidéo dans
+un conteneur MP4. Cela limite la charge processeur, l'usage réseau et l'espace disque.
 
-With all three sections selected, the combined video has these columns:
+## Simultanéité
 
-| Left | Centre | Right |
-| --- | --- | --- |
-| LIVE comments received during recording | Original video feed | Guest profiles in a stable square grid |
+Lancez autant d'enregistrements que nécessaire : **le logiciel n'impose aucun
+plafond**. Ce sont votre connexion Internet, votre disque et votre processeur
+qui fixent la limite pratique. Chaque enregistrement est isolé dans son propre
+processus et peut être arrêté indépendamment des autres.
 
-Each column is 720 × 1280; the combined video is **2160 × 1280**, with audio.
-Two selected sections produce 1440 × 1280. Separate panel clips are 720 × 1280;
-the separate feed retains its original resolution. **4K display support is for
-the app interface**: Windows DPI scaling keeps controls sharp on high-resolution
-monitors. It does not upscale recordings to 4K.
-New guests go to the end of the list; departing guests leave space for remaining
-participants to move up. Feed thumbnails already embedded by TikTok stay in
-the original video.
+## Si TikTok demande une connexion
 
-The app also offers:
+Certains LIVE ou certaines régions exigent une session TikTok. L'application
+fournit une petite extension Chrome **auditable**, limitée à TikTok.
 
-- Searchable creator list with clickable column sorting, All/LIVE/Active views, a **Show online only** switch, **Check now** and optional LIVE status monitoring.
-- A **Manual / Automatic** switch. Manual is the default. Automatic watches a
-  all saved creators and records anyone currently LIVE, then watches for later sessions.
-- Persistent light/dark mode and bordered pill switches with left=Off and right=On.
-- A pulsing red recording dot and saving-stage progress that stays visible while closing.
-- Independent simultaneous recordings, with a default limit of two and extra creators queued.
-- Creators, Recordings and Activity Log tabs, searchable recordings with saved timestamps and stable selection, plus a configurable output folder.
-- A visible save folder and background free-space checks, with a low-space indicator that does not interrupt recordings.
-- Speaker highlights based on TikTok's per-stream speech flags, with identity
-  coverage dependent on the available event data.
+1. Dans l'application, cliquez sur **Connexion TikTok → Ouvrir le dossier de l'exportateur**.
+2. Dans Chrome : `chrome://extensions`, activez le **mode développeur**, puis
+   **Charger l'extension non empaquetée** et sélectionnez le dossier
+   `tiktok-cookie-exporter`.
+3. Connectez-vous à TikTok dans Chrome et vérifiez que vous voyez bien le LIVE.
+4. Ouvrez **Exportateur de connexion TikTok** depuis le menu des extensions et
+   cliquez sur **Exporter la connexion TikTok**.
+5. Dans la fenêtre **Connexion TikTok** de l'application, cliquez sur
+   **Importer les cookies** et sélectionnez `tiktok-recorder-cookies.json`.
+6. Relancez l'enregistrement. Réexportez si TikTok expire la session.
 
-**Unattended recordings can fill your disk.** Check available space and saved
-videos regularly when using Automatic mode. Each recording keeps the selections
-you chose when starting it; later switch changes apply to new sessions.
-
-Start with **one or two recordings** and increase gradually in **Options**.
-The limit can be set from 1 to 12; this is a queue limit, not a promise
-that every computer or internet connection can handle twelve recordings.
-Rendering panels can use substantial CPU and take time after capture stops.
-
-**Separate clips is the default for fresh settings.** Existing saved output choices are preserved. Each separate recording saves its selected clips inside its own `TK_creator_date-time/` folder. Combined mode still saves one file. The library shows both older flat files and new session folders.
-
-This release does not include creator statistics, stream-history tracking or background guest observers for unrecorded creators.
-
-## If TikTok requires a login
-
-Some LIVE streams or regions require a TikTok session. The app includes a small,
-auditable Chrome extension to export cookies for TikTok only.
-
-1. In the app, click **TikTok login → Open exporter folder**.
-2. In Chrome, open `chrome://extensions`, enable **Developer mode**, and choose
-   **Load unpacked**. Select that `tiktok-cookie-exporter` folder.
-3. Sign into TikTok normally in Chrome and check you can watch the creator's LIVE.
-4. Open **TikTok Login Exporter** from Chrome's Extensions menu and click
-   **Export TikTok login**.
-5. In the recorder's **TikTok login** dialog, choose **Import cookies** and select
-   the downloaded `tiktok-recorder-cookies.json` file.
-6. Start recording again. Re-export if TikTok later expires the session.
-
-The export contains account access information. Keep it private; never attach
-it to an issue or commit it to GitHub. The extension has no background service,
-analytics or uploads. Its permissions and complete source are in
+Le fichier d'export contient les informations d'accès au compte : **gardez-le privé**.
+Ne le joignez jamais à un ticket ni à un commit. L'extension n'a ni service en
+arrière-plan, ni statistiques, ni envoi vers Internet. Source complète dans
 [`browser-extension/tiktok-cookie-exporter`](browser-extension/tiktok-cookie-exporter).
-Importing cookies does not grant access to a LIVE the account cannot watch.
+Importer des cookies ne donne pas accès à un LIVE que le compte ne peut pas regarder.
 
-## Files, settings and updates
+## Fichiers, réglages et mises à jour
 
-The app creates a **`data`** folder beside the executable. By default videos go
-to **`data/recordings`**; choose another location in **Options**.
-Settings, creator history, cached FFmpeg and imported cookies also stay under
-`data`. Cookies are stored locally as plaintext, protected by the user's normal
-file permissions; see [Privacy](PRIVACY.md).
+L'application crée un dossier **`data`** à côté de l'exécutable. Les vidéos vont
+par défaut dans **`data/recordings`** ; vous pouvez choisir un autre dossier dans
+**Réglages**. Les réglages, la liste des créateurs, FFmpeg et les cookies importés
+restent dans `data`. Les cookies sont stockés localement en clair, protégés par
+les droits normaux du compte Windows ; voir [Privacy](PRIVACY.md).
 
-Keep `data` private. To update, extract a new release into a separate folder,
-close the old app after saving, and copy your `data` folder across if wanted.
-There is no automatic code replacement or hidden updater.
+Gardez `data` privé. Pour mettre à jour, extrayez la nouvelle version dans un
+dossier séparé, fermez l'ancienne après sauvegarde, puis copiez votre dossier
+`data` si vous le souhaitez. Aucun remplacement de code ni mise à jour cachée.
 
-## Limits and troubleshooting
+## Limites et dépannage
 
-- **Missing or delayed guests/highlights:** TikTok does not always send the full
-  panel identity snapshot. Explicit identities are preferred; a conservative
-  score-correlation fallback helps identify guests already present when capture
-  starts. Tied or conflicting totals stay unresolved. This is a reconstruction,
-  not TikTok's own app interface, and highlighting is best effort.
-- **Comments:** only comments delivered to the event connection during capture
-  are included. Reconnection gaps can leave missing comments or guest changes.
-- **Login required / access denied:** confirm browser access, then import a fresh
-  export. Do not share the cookie file. A VPN, proxy, region restriction or
-  TikTok rate limit can also block a request. Check your network configuration;
-  the app does not change VPN settings or bypass access restrictions.
-- **Video engine setup fails:** check internet access and available disk space.
-  Hash mismatches are rejected. Advanced users can install FFmpeg plus ffprobe
-  together and put them on PATH, or set `TIKTOK_RECORDER_FFMPEG` to the FFmpeg
-  executable; ffprobe must be in the same folder. A recent FFmpeg is required.
-- **Stop takes time:** wait for **Saving** / panel rendering to finish. Closing or
-  killing a worker during finalization can leave an incomplete video.
-- **Export failed / disk full:** the app reports an error and keeps the capture
-  and panel metadata in the indicated `.recording-…` recovery folder. Free space
-  before retrying; keep that folder until the captured content is recovered.
-- **Windows security warning:** releases are currently unsigned. Check the
-  release's hashes and scan report, or build from the published source. Do not
-  disable antivirus protection to run the app.
-- **Source download:** install Python 3.11+ with Tcl/Tk, then double-click
-  **Run from source.cmd**. It creates a local environment and installs the pinned
-  dependencies from PyPI. The release ZIP is easier for non-developers.
+- **Qualité 360p indisponible** : TikTok ne diffuse pas toujours de 360p.
+  L'application prend alors la qualité la plus basse disponible et indique la
+  résolution réellement enregistrée.
+- **Connexion requise / accès refusé** : vérifiez l'accès dans le navigateur,
+  puis importez un nouvel export. Ne partagez pas le fichier de cookies. Un VPN,
+  un proxy, une restriction régionale ou une limite TikTok peuvent aussi bloquer.
+- **Échec du moteur vidéo** : vérifiez Internet et l'espace disque. Les empreintes
+  non conformes sont refusées. Les utilisateurs avancés peuvent installer FFmpeg
+  et ffprobe ensemble et les placer dans le PATH, ou définir
+  `TIKTOK_RECORDER_FFMPEG` vers l'exécutable FFmpeg (ffprobe doit être dans le
+  même dossier).
+- **L'arrêt prend du temps** : attendez **Sauvegarde**. Fermer ou tuer un
+  processus pendant cette étape peut laisser une vidéo incomplète.
+- **Échec de sauvegarde / disque plein** : l'application signale l'erreur et
+  conserve la capture dans un dossier `.recording-…`. Libérez de l'espace, puis
+  récupérez le contenu ; ne supprimez pas ce dossier avant récupération.
+- **Avertissement Windows** : les versions ne sont pas signées. Vérifiez les
+  empreintes de la release, ou compilez depuis la source publiée. Ne désactivez
+  pas l'antivirus pour lancer l'application.
+- **Installation depuis la source** : installez Python 3.11+ avec Tcl/Tk, puis
+  double-cliquez sur **Run from source.cmd**. Le script crée un environnement
+  local et installe les dépendances épinglées depuis PyPI.
 
-TikTok changes its services frequently. Availability, comments, guest membership
-and authentication may change without notice. This app is unofficial and is not
-affiliated with TikTok. Record only content you have permission to save and
-respect applicable laws, creator rights and TikTok's terms.
+TikTok modifie fréquemment ses services. La disponibilité, les commentaires,
+les invités et l'authentification peuvent changer sans préavis. Cette application
+est non officielle et n'est pas affiliée à TikTok. Enregistrez uniquement les
+contenus que vous avez le droit de conserver, dans le respect des lois, des droits
+des créateurs et des conditions d'utilisation de TikTok.
 
-## Transparency and security
+## Transparence et sécurité
 
-The release includes the human-readable application source in `source/`.
-There is no UPX packing, custom obfuscation, telemetry, auto-start registration,
-screen capture, microphone recording or automatic upload in the desktop app.
-It downloads the LIVE media stream; it does not record the desktop.
+La release inclut le code source lisible dans `source/`. Aucun packing UPX,
+aucune obfuscation, aucune télémétrie, aucun démarrage automatique, aucune
+capture d'écran, aucune prise de son par le microphone et aucun envoi
+automatique de fichiers. L'application télécharge le flux média du LIVE ; elle
+ne filme pas l'écran.
 
-See [Security](SECURITY.md) for the release checks and their limits,
-[Privacy](PRIVACY.md) for network destinations and local data, and
-[third-party notices](THIRD-PARTY-NOTICES.md) for dependency licenses.
-Each release provides **SHA256SUMS.txt** and a security report tied to its exact
-ZIP hash. A successful scan is evidence from that scan, not a guarantee of safety.
+Voir [Security](SECURITY.md) pour les contrôles de release, [Privacy](PRIVACY.md)
+pour les destinations réseau et les données locales, et les
+[notices tierces](THIRD-PARTY-NOTICES.md) pour les licences des composants.
+Chaque release fournit **SHA256SUMS.txt** et un rapport de sécurité lié à
+l'empreinte exacte du ZIP.
 
-## Build and test
+## Compiler et tester
 
 ```powershell
 py -3.13 -m venv .venv
@@ -174,21 +157,19 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe tools/build_release.py
 ```
 
-The build creates the Windows ZIP and separate source ZIP in `release-artifacts`.
-Build on Windows x64; PyInstaller does not cross-compile this release. The
-packaging specification, pinned dependencies and tests are all public. Builds
-are repeatable from these instructions but are **not claimed byte-for-byte
-reproducible** across machines. See [Contributing](CONTRIBUTING.md).
+La compilation produit le ZIP Windows et le ZIP source dans `release-artifacts`.
+Compilez sous Windows x64 ; PyInstaller ne fait pas de compilation croisée.
+La spécification de packaging, les dépendances épinglées et les tests sont
+publics. Voir [Contributing](CONTRIBUTING.md).
 
-## Credits and license
+## Crédits et licence
 
-MIT license. Based on [Michele0303/tiktok-live-recorder](https://github.com/Michele0303/tiktok-live-recorder),
-with the original copyright and license retained. This fork adds the desktop
-GUI, process-isolated concurrent recording, creator monitoring, reconstructed
-guest/comment panels, speaker identity handling and portable packaging.
+Licence MIT. Basé sur [Michele0303/tiktok-live-recorder](https://github.com/Michele0303/tiktok-live-recorder),
+avec le copyright et la licence d'origine conservés. Ce fork propose l'interface
+Windows en français, l'enregistrement concurrent isolé par processus, l'historique
+des vidéos, le choix de qualité et l'empaquetage portable.
 
-TikTok events use [TikTokLive](https://github.com/isaackogan/TikTokLive) and
-[TikTokLiveProto](https://github.com/isaackogan/TikTok-Webcast-Protobuf).
-Video processing uses [FFmpeg](https://ffmpeg.org), downloaded separately from
-[Gyan.dev](https://www.gyan.dev/ffmpeg/builds/) under that build's GPLv3 license.
-Dependency licenses are separate from this application's MIT license.
+Le téléchargement et la conversion utilisent [FFmpeg](https://ffmpeg.org),
+téléchargé séparément depuis [Gyan.dev](https://www.gyan.dev/ffmpeg/builds/) sous
+la licence GPLv3 de cette compilation. Les licences des dépendances sont distinctes
+de la licence MIT de l'application.

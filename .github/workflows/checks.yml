@@ -1,4 +1,4 @@
-name: Test, audit and build Windows app
+name: Tests, audit et build Windows
 on:
   push:
   pull_request:
@@ -27,25 +27,25 @@ jobs:
       - name: Build portable release
         run: python tools/build_release.py
       - name: Check archive contents
-        run: python tools/verify_release.py release-artifacts/TikTok-Live-Recorder-1.3.0-Windows-x64.zip release-artifacts/TikTok-Live-Recorder-1.3.0-Source.zip
+        run: python tools/verify_release.py release-artifacts/BOITIER-TIKTOK-LIVE-1.4.0-Windows-x64.zip release-artifacts/BOITIER-TIKTOK-LIVE-1.4.0-Source.zip
       - name: Packaged runtime and worker smoke test
         shell: pwsh
         run: |
-          & '.\dist\TikTok-Live-Recorder\recorder-worker.exe' --self-test "$env:GITHUB_WORKSPACE\release-artifacts\packaged-smoke.json"
+          & '.\dist\BOITIER-TIKTOK-LIVE\recorder-worker.exe' --self-test "$env:GITHUB_WORKSPACE\release-artifacts\packaged-smoke.json"
           if ($LASTEXITCODE -ne 0) { throw 'Packaged smoke test failed' }
       - name: Scan extracted application
         shell: pwsh
-        run: tools/scan_release.ps1 -Target dist/TikTok-Live-Recorder -Report release-artifacts/defender-app.json
+        run: tools/scan_release.ps1 -Target dist/BOITIER-TIKTOK-LIVE -Report release-artifacts/defender-app.json
       - name: Scan portable ZIP
         shell: pwsh
-        run: tools/scan_release.ps1 -Target release-artifacts/TikTok-Live-Recorder-1.3.0-Windows-x64.zip -Report release-artifacts/defender-zip.json
+        run: tools/scan_release.ps1 -Target release-artifacts/BOITIER-TIKTOK-LIVE-1.4.0-Windows-x64.zip -Report release-artifacts/defender-zip.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: windows-release-and-reports
           path: |
-            release-artifacts/TikTok-Live-Recorder-1.3.0-Windows-x64.zip
-            release-artifacts/TikTok-Live-Recorder-1.3.0-Source.zip
+            release-artifacts/BOITIER-TIKTOK-LIVE-1.4.0-Windows-x64.zip
+            release-artifacts/BOITIER-TIKTOK-LIVE-1.4.0-Source.zip
             release-artifacts/SHA256SUMS.txt
             release-artifacts/*smoke.json
             release-artifacts/defender-*.json
