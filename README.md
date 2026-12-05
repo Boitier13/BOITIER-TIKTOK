@@ -83,6 +83,22 @@ basse vaut déjà 480p. Proposer « 360p » aurait donc promis une résolution q
 TikTok ne sert pas ; l'option a été retirée. Choisissez **480p** pour limiter les
 données ou **Originale** si votre connexion et votre disque le permettent.
 
+### Retirer les bandes noires
+
+Certains LIVE diffusent en paysage avec de larges bandes noires sur les côtés.
+L'interrupteur **Retirer les bandes noires** recadre alors la vidéo sur son
+contenu utile, après l'enregistrement.
+
+Le recadrage est décidé après mesure par FFmpeg, jamais à l'aveugle :
+
+- si le LIVE remplit déjà l'image, **aucun réencodage** n'a lieu ;
+- si le contenu détecté est minuscule, la vidéo est laissée telle quelle ;
+- si le recadrage échoue ou perd l'audio, **la vidéo d'origine est conservée**.
+
+Il est désactivé par défaut. Le fichier recadré est réencodé, ce qui prend du
+temps sur une longue capture : le laisser désactivé si vous ne constatez pas de
+bandes noires.
+
 L'application **télécharge directement** la variante choisie : aucun réencodage
 n'est effectué, la conversion finale ne fait que copier l'audio et la vidéo dans
 un conteneur MP4. Cela limite la charge processeur, l'usage réseau et l'espace disque.

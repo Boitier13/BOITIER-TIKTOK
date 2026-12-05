@@ -98,3 +98,39 @@ def test_unwritable_index_never_breaks_scanning(tmp_path, monkeypatch):
     index = RecordingIndex(tmp_path)
     assert index.metadata(path)["has_audio"] is False
     assert NAME_PATTERN.search("BTL_dan_2026.01.02_03-04-05.mp4")
+
+
+def test_a_full_frame_video_is_never_reencoded(tmp_path, monkeypatch):
+    """Une vidéo déjà pleine ne doit subir aucun réencodage inutile.
+
+    Le test verrouille le défaut trouvé en essai réel : sans dimensions de
+    référence, une vidéo 480p pleine écran était réencodée pour rien.
+    """
+    from utils import video_management
+
+    path = tmp_path / "pleine.mp4"
+    path.write_bytes(b"video pleine")
+
+    monkeypatch.setattr(video_management, "detect_content_box",
+                        lambda *a, **k: (480, 854, 0, 0))
+    monkeypatch.setattr(video_management, "detect_frame_size",
+                        lambda *a, **k: (480, 854))
+    monkeypatch.setattr(video_management.subprocess, "run",
+                        lambda *a, **k: (_ for _ in ()).throw(
+                            AssertionError("aucun réencodage attendu")))
+
+    assert video_management.crop_black_bars(str(path), "ffmpeg") is None
+    assert path.read_bytes() == b"video pleine"
+
+
+def test_small_content_is_left_alone(tmp_path, monkeypatch):
+    """Un contenu minuscule ne doit pas produire une vidéo illisible."""
+    from utils import video_management
+
+    path = tmp_path / "petit.mp4"
+    path.write_bytes(b"x")
+    monkeypatch.setattr(video_management, "detect_content_box",
+                        lambda *a, **k: (120, 140, 10, 10))
+    monkeypatch.setattr(video_management, "detect_frame_size",
+                        lambda *a, **k: (1440, 1080))
+    assert video_management.crop_black_bars(str(path), "ffmpeg") is None

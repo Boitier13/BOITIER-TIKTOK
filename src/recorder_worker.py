@@ -17,7 +17,8 @@ from pathlib import Path
 
 TERMINAL_STATES = {"finished", "error"}
 STATES = {"connecting", "recording", "finalizing", "finished", "error", "stopping"}
-OPTION_KEYS = {"root_dir", "target", "output", "duration", "quality"}
+OPTION_KEYS = {"root_dir", "target", "output", "duration", "quality",
+               "crop_black_bars"}
 
 
 def sanitize_event(event):

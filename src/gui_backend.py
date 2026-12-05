@@ -81,7 +81,7 @@ class RecorderJob:
         except Exception:
             logger.debug("Consommateur d'événements défaillant", exc_info=True)
 
-    def start(self, target, output, duration=0, quality="480p"):
+    def start(self, target, output, duration=0, quality="480p", crop_black_bars=False):
         with self._lock:
             if self.is_running:
                 raise RuntimeError("Un enregistrement est déjà en cours.")
@@ -105,6 +105,7 @@ class RecorderJob:
             config = RecorderConfig(
                 user=None if url else username, url=url, output=str(folder),
                 duration=duration or None, quality=quality, ffmpeg_path=ffmpeg,
+                crop_black_bars=bool(crop_black_bars),
                 stop_event=self._stop_event, event_callback=self._emit,
             )
             self._state = "connecting"

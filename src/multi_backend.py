@@ -68,7 +68,7 @@ class ProcessRecorderJob:
                     except OSError:
                         pass
 
-    def start(self, target, output, duration=0, quality="480p"):
+    def start(self, target, output, duration=0, quality="480p", crop_black_bars=False):
         environment = dict(os.environ, PYTHONUTF8="1", PYTHONUNBUFFERED="1")
         self.process = subprocess.Popen(
             worker_command(), cwd=str(self.root_dir),
@@ -79,7 +79,8 @@ class ProcessRecorderJob:
         self.reader = threading.Thread(target=self._read, name="Événements enregistrement",
                                        daemon=True)
         options = {"root_dir": str(self.root_dir), "target": target,
-                   "output": str(output), "duration": duration, "quality": quality}
+                   "output": str(output), "duration": duration, "quality": quality,
+                   "crop_black_bars": bool(crop_black_bars)}
         try:
             self.reader.start()
             with self._write_lock:
@@ -159,7 +160,7 @@ class MultiRecorder:
                     record["terminal"] = True
             self._emit(record, event)
 
-    def start(self, target, output, duration=0, quality="480p"):
+    def start(self, target, output, duration=0, quality="480p", crop_black_bars=False):
         creator = parse_target(target)[0].lower()
         try:
             duration = int(duration)
@@ -180,7 +181,8 @@ class MultiRecorder:
                       "slot": False, "job": None, "terminal": False,
                       "stop_requested": False, "progress": None, "message": "",
                       "options": {"target": creator, "output": str(folder),
-                                  "duration": duration, "quality": quality}}
+                                  "duration": duration, "quality": quality,
+                                  "crop_black_bars": bool(crop_black_bars)}}
             self._jobs[creator] = record
             self._launch(record)
         return creator

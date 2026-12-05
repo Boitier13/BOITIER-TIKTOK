@@ -275,7 +275,7 @@ def build_shell(app):
     label(footer, variable=app.notice, size=11, muted=True, wraplength=760).pack(side="left")
     Button(footer, text="Lire le dernier", width=120,
            command=app._play_latest).pack(side="right")
-    label(footer, "1.4.1", size=11, muted=True).pack(side="right", padx=12)
+    label(footer, "1.4.2", size=11, muted=True).pack(side="right", padx=12)
 
     body = ctk.CTkFrame(outer, fg_color="transparent")
     body.pack(fill="both", expand=True)
@@ -339,7 +339,13 @@ def build_shell(app):
         variable=app.quality_display, height=36,
         font=("Segoe UI", 12), command=app._set_quality))
     put(label(setup, "480p économise des données ; « Originale » garde la qualité maximale.",
-              muted=True, size=11, wraplength=275, justify="left"), (0, 16))
+              muted=True, size=11, wraplength=275, justify="left"), (0, 10))
+
+    app.crop_switch = put(PillSwitch(setup, text="Retirer les bandes noires",
+        variable=app.crop_black_bars, command=app._save_settings))
+    put(label(setup, "Recadre la vidéo sur son contenu utile. Sans effet si le "
+                     "LIVE remplit déjà l'image.", muted=True, size=11,
+              wraplength=275, justify="left"), (0, 16))
 
     put(label(setup, "Durée maximale", bold=True), (0, 4))
     put(Entry(setup, textvariable=app.duration), (0, 3))
