@@ -52,9 +52,12 @@ class FakeManager:
         return creator
 
     def stop(self, creator):
+        # Contrat du vrai MultiRecorder : True si une session a été arrêtée.
+        if creator not in self.jobs or self.jobs[creator]["state"] in ("finished", "error"):
+            return False
         self.stopped.append(creator)
-        if creator in self.jobs:
-            self.jobs[creator]["state"] = "stopping"
+        self.jobs[creator]["state"] = "stopping"
+        return True
 
     def stop_all(self):
         for creator in list(self.jobs):
@@ -458,11 +461,13 @@ def test_creator_menu_offers_stop_for_a_running_session(app):
         def grab_release(self):
             pass
 
+    event = type("E", (), {"x": 0, "y": 0, "x_root": 0, "y_root": 0})()
+    # identify_row dépend de l'affichage : on cible explicitement la ligne du créateur.
     monkeypatch = pytest.MonkeyPatch()
     monkeypatch.setattr(gui.tk, "Menu", FakeMenu)
+    monkeypatch.setattr(app.creators, "identify_row", lambda y: "alice")
     try:
-        app._creator_menu(type("E", (), {"x": 0, "y": 0, "x_root": 0,
-                                         "y_root": 0})())
+        app._creator_menu(event)
     finally:
         monkeypatch.undo()
 
