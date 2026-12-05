@@ -516,3 +516,32 @@ def test_cropping_choice_survives_a_restart(monkeypatch, tmp_path, gui_root):
     finally:
         first.checker.stop()
         second.checker.stop()
+
+
+def test_saving_gauge_never_goes_backwards(app):
+    """Une jauge normée ne recule pas : elle ne doit aller que vers l'avant."""
+    vus = []
+
+    class FakeBar:
+        def set(self, value):
+            vus.append(value)
+
+        def configure(self, **kw):
+            pass
+
+        def stop(self):
+            pass
+
+        def start(self):
+            pass
+
+    app.saving_bar = FakeBar()
+    app.saving_bar_mode = "determinate"
+    app._saving_fraction = None
+    for valeur in (0.2, 0.5, 0.3, 0.9, 0.8, 1.0):
+        app._update_saving_progress([{"creator": "alice", "state": "finalizing",
+                                      "progress": valeur, "message": "Cadrage…",
+                                      "started_at": time.monotonic()}])
+    assert vus, "la jauge doit recevoir des valeurs"
+    assert all(gauche <= droite for gauche, droite in zip(vus, vus[1:])), vus
+    assert vus[-1] == 1.0

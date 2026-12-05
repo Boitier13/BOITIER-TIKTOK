@@ -99,6 +99,10 @@ Il est désactivé par défaut. Le fichier recadré est réencodé, ce qui prend
 temps sur une longue capture : le laisser désactivé si vous ne constatez pas de
 bandes noires.
 
+Pendant ce traitement, la barre de sauvegarde se remplit au rythme réel de
+l'avancement et indique un pourcentage. Elle ne rebondit plus de gauche à
+droite : vous savez où en est le travail.
+
 L'application **télécharge directement** la variante choisie : aucun réencodage
 n'est effectué, la conversion finale ne fait que copier l'audio et la vidéo dans
 un conteneur MP4. Cela limite la charge processeur, l'usage réseau et l'espace disque.

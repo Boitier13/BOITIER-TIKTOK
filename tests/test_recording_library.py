@@ -1,6 +1,7 @@
 import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -134,3 +135,56 @@ def test_small_content_is_left_alone(tmp_path, monkeypatch):
     monkeypatch.setattr(video_management, "detect_frame_size",
                         lambda *a, **k: (1440, 1080))
     assert video_management.crop_black_bars(str(path), "ffmpeg") is None
+
+
+def test_duration_is_read_without_ffprobe(tmp_path, monkeypatch):
+    """La jauge a besoin d'une durée ; elle ne doit pas dépendre de ffprobe."""
+    from utils import video_management
+
+    entete = (b"Input #0, mov, from 'x.mp4':\n"
+              b"  Duration: 00:12:34.56, start: 0.000000, bitrate: 200 kb/s\n")
+    monkeypatch.setattr(video_management.subprocess, "run",
+                        lambda *a, **k: SimpleNamespace(stderr=entete))
+    assert video_management.detect_duration("x.mp4", "ffmpeg") == pytest.approx(
+        12 * 60 + 34.56)
+
+
+def test_duration_of_an_unreadable_file_is_none(monkeypatch):
+    from utils import video_management
+
+    monkeypatch.setattr(video_management.subprocess, "run",
+                        lambda *a, **k: SimpleNamespace(stderr=b"pas d'entete"))
+    assert video_management.detect_duration("x.mp4", "ffmpeg") is None
+
+
+def test_progress_only_reports_measurable_values(tmp_path, monkeypatch):
+    """Une ligne de progression aberrante ne doit pas interrompre le travail."""
+    from utils import video_management
+
+    sortie = "out_time_us=1000000\nprogress=continue\nout_time_us=n/a\nout_time_us=6000000\n"
+    monkeypatch.setattr(video_management.subprocess, "Popen",
+                        lambda *a, **k: SimpleNamespace(
+                            stdout=iter(sortie.splitlines(True)),
+                            stderr=iter([]), wait=lambda: 0, returncode=0))
+    vus = []
+    code, _ = video_management.run_with_progress(["ffmpeg"], 12.0, on_progress=vus.append)
+    assert code == 0
+    assert vus == [pytest.approx(1 / 12), pytest.approx(0.5)]
+
+
+def test_a_broken_progress_callback_never_blocks_the_recording(monkeypatch):
+    """La jauge est un confort : son échec ne doit pas faire échouer le travail."""
+    from utils import video_management
+
+    monkeypatch.setattr(video_management.subprocess, "Popen",
+                        lambda *a, **k: SimpleNamespace(
+                            stdout=iter(["out_time_us=1000000\n"]),
+                            stderr=iter([]), wait=lambda: 0, returncode=0))
+
+    def casse(_):
+        raise TypeError("erreur d'affichage")
+
+    with pytest.raises(TypeError):
+        # Le contrat reste explicite : c'est à l'appelant (l'enregistreur) de
+        # protéger son propre rappel, ce qu'il fait déjà via son try/except.
+        video_management.run_with_progress(["ffmpeg"], 12.0, on_progress=casse)

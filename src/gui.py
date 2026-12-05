@@ -639,6 +639,14 @@ class RecorderApp:
             self.saving_panel.pack(fill="x", pady=(0, 12), before=self.saving_body)
         session = saving[0] if saving else {}
         fraction = session.get("progress") if session.get("state") == "finalizing" else None
+        if fraction is not None:
+            # Une jauge ne recule jamais : une valeur inférieure à l'affichée est
+            # ignorée (rapports FFmpeg arrivés dans le désordre, par exemple).
+            fraction = max(fraction, getattr(self, "_saving_fraction", 0.0))
+            fraction = min(1.0, fraction)
+            self._saving_fraction = fraction
+        else:
+            self._saving_fraction = None
         stage = session.get("message") or "Arrêt de la capture…"
         creator = f"@{session['creator']} · " if session.get("creator") else ""
         heading = "Sauvegarde avant fermeture" if self.closing else "Sauvegarde de la vidéo"
