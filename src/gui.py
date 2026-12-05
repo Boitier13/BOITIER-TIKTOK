@@ -71,6 +71,7 @@ class RecorderApp:
         self.storage_text = tk.StringVar(value="Espace disque : vérification…")
         self.storage_free = None
         self.duration = tk.StringVar(value=str(settings.get("duration", 0)))
+        self.crop_black_bars = tk.BooleanVar(value=bool(settings.get("crop_black_bars", False)))
 
         self.manager = MultiRecorder(self.root_dir, self.events.put)
         self.history = CreatorHistory(self.root_dir)
@@ -111,7 +112,8 @@ class RecorderApp:
 
     def _save_settings(self):
         value = dict(output=self.output.get(), quality=self.quality.get(),
-                     duration=int(self.duration.get() or 0), dark_mode=self.dark_mode.get())
+                     duration=int(self.duration.get() or 0), dark_mode=self.dark_mode.get(),
+                     crop_black_bars=bool(self.crop_black_bars.get()))
         try:
             temporary = self.settings_path.with_suffix(".json.tmp")
             temporary.write_text(json.dumps(value, indent=2), encoding="utf-8")
@@ -310,7 +312,8 @@ class RecorderApp:
             raise ValueError("La durée maximale doit être 0 ou plus.")
         creator = self.history.add(target)
         options = dict(target=creator, output=self.output.get().strip(), duration=duration,
-                       quality=self.quality.get())
+                       quality=self.quality.get(),
+                       crop_black_bars=bool(self.crop_black_bars.get()))
         if not options["output"]:
             raise ValueError("Choisissez un dossier pour les enregistrements.")
         self.manager.start(**options)

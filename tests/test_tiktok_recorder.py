@@ -175,3 +175,75 @@ def test_successful_recording_publishes_a_single_mp4_with_audio(tmp_path, monkey
     assert len(files) == 1 and files[0].name.startswith("BTL_alice_")
     assert files[0].read_bytes() == b"video et audio"
     assert not [p for p in tmp_path.iterdir() if p.name.startswith(".recording-")]
+
+
+def _recorder(tmp_path, **settings):
+    recorder = TikTokRecorder(RecorderConfig(user="alice", output=str(tmp_path),
+                                             ffmpeg_path="ffmpeg", **settings))
+    recorder.tiktok = SimpleNamespace(
+        get_live_url_candidates=lambda *args, **kwargs: ["stream"],
+    )
+    return recorder
+
+
+def test_cropping_is_off_by_default(tmp_path):
+    """Aucun changement de comportement pour qui n'active pas l'option."""
+    assert RecorderConfig().crop_black_bars is False
+    recorder = _recorder(tmp_path)
+    calls = []
+    import core.tiktok_recorder as module
+    monkey = pytest.MonkeyPatch()
+    monkey.setattr(module, "crop_black_bars", lambda *a, **k: calls.append(a))
+    try:
+        def captured(user, room, urls, output):
+            Path(output.replace("_flv.mp4", ".mp4")).write_bytes(b"video et audio")
+        monkey.setattr(recorder, "_record_live_urls", captured)
+        monkey.setattr(module, "probe_video", lambda path, ffmpeg=None: {
+            "duration": 5.0, "width": 1440, "height": 1080, "has_audio": True})
+        recorder.start_recording("alice", "123")
+    finally:
+        monkey.undo()
+    assert calls == [], "le cadrage ne doit pas s'exécuter par défaut"
+
+
+def test_cropping_runs_when_the_option_is_enabled(tmp_path):
+    recorder = _recorder(tmp_path, crop_black_bars=True)
+    calls = []
+    import core.tiktok_recorder as module
+    monkey = pytest.MonkeyPatch()
+    monkey.setattr(module, "crop_black_bars", lambda path, ffmpeg=None: calls.append(path))
+    try:
+        def captured(user, room, urls, output):
+            Path(output.replace("_flv.mp4", ".mp4")).write_bytes(b"video et audio")
+        monkey.setattr(recorder, "_record_live_urls", captured)
+        monkey.setattr(module, "probe_video", lambda path, ffmpeg=None: {
+            "duration": 5.0, "width": 1440, "height": 1080, "has_audio": True})
+        recorder.start_recording("alice", "123")
+    finally:
+        monkey.undo()
+    assert len(calls) == 1, "le cadrage doit être tenté une fois"
+
+
+def test_a_cropping_failure_never_loses_the_recording(tmp_path):
+    """Un recadrage raté ne doit ni supprimer ni corrompre la vidéo."""
+    recorder = _recorder(tmp_path, crop_black_bars=True)
+    import core.tiktok_recorder as module
+    monkey = pytest.MonkeyPatch()
+
+    def boom(*args, **kwargs):
+        raise OSError("ffmpeg absent")
+
+    monkey.setattr(module, "crop_black_bars", boom)
+    try:
+        def captured(user, room, urls, output):
+            Path(output.replace("_flv.mp4", ".mp4")).write_bytes(b"video intacte")
+        monkey.setattr(recorder, "_record_live_urls", captured)
+        monkey.setattr(module, "probe_video", lambda path, ffmpeg=None: {
+            "duration": 5.0, "width": 1440, "height": 1080, "has_audio": True})
+        recorder.start_recording("alice", "123")
+    finally:
+        monkey.undo()
+
+    files = list(tmp_path.glob("*.mp4"))
+    assert len(files) == 1
+    assert files[0].read_bytes() == b"video intacte"

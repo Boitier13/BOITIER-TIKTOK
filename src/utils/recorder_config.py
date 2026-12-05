@@ -16,6 +16,7 @@ class RecorderConfig:
     output: str | None = None
     duration: int | None = None
     quality: str = "480p"
+    crop_black_bars: bool = False
     ffmpeg_path: str | None = None
     stop_event: Event | None = None
     event_callback: Callable[[dict], None] | None = None

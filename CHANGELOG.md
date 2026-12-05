@@ -4,6 +4,17 @@ Updated automatically from published GitHub release notes, newest first.
 
 <!-- BEGIN AUTOMATED RELEASE NOTES -->
 
+## 1.4.2 — 2026-12-05
+
+- **Option « Retirer les bandes noires »**, désactivée par défaut : recadre la
+  vidéo sur son contenu utile quand un LIVE est diffusé en paysage avec de
+  larges marges noires. Mesure faite par FFmpeg avant décision.
+- Aucune régression : rien n'est réencodé si le LIVE remplit déjà l'image, un
+  contenu minuscule est laissé intact, et un échec de recadrage conserve la
+  vidéo d'origine. L'audio est recopié sans perte.
+- Réglage mémorisé entre deux lancements, transmis au processus d'enregistrement
+  par l'IPC existant.
+
 ## 1.4.1 — 2026-12-05
 
 [Release notes and downloads](https://github.com/Boitier13/BOITIER-TIKTOK/releases/tag/v1.4.1)

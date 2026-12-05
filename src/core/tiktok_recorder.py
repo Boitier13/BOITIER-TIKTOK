@@ -18,11 +18,12 @@ from utils.custom_exceptions import LiveNotFound, UserLiveError, BoitierError
 from utils.enums import TikTokError
 from utils.logger_manager import logger
 from utils.recorder_config import RecorderConfig
-from utils.video_management import VideoManagement, probe_video
+from utils.video_management import VideoManagement, crop_black_bars, probe_video
 
 
 class TikTokRecorder:
     def __init__(self, config: RecorderConfig):
+        self.config = config
         self.tiktok = TikTokAPI(proxy=config.proxy, cookies=config.cookies)
 
         self.url = config.url
@@ -137,6 +138,9 @@ class TikTokRecorder:
             info = probe_video(converted, self.ffmpeg_path)
             if not info["has_audio"]:
                 raise RuntimeError("Le fichier capturé ne contient aucune piste audio.")
+            if self.config.crop_black_bars:
+                self._crop_if_needed(converted)
+                info = probe_video(converted, self.ffmpeg_path)
             destination = final_path.with_name(final_path.name.replace("_flv.mp4", ".mp4"))
             converted.replace(destination)
             self._state("finalizing", "Enregistrement terminé.", path=str(destination),
@@ -152,6 +156,30 @@ class TikTokRecorder:
                     or not workspace.name.startswith(".recording-")):
                 raise RuntimeError("Dossier temporaire d'enregistrement inattendu.")
             shutil.rmtree(workspace, ignore_errors=True)
+
+    def _crop_if_needed(self, path):
+        """Retire les bandes noires si l'option est active ; jamais bloquant.
+
+        Le recadrage est un confort : si FFmpeg échoue ou produit un fichier
+        douteux, la vidéo d'origine reste intacte et l'enregistrement continue.
+        """
+        try:
+            self._crop_progress("Analyse du cadrage…", 0.0)
+            size = crop_black_bars(path, self.ffmpeg_path)
+            if size:
+                logger.info("Cadrage appliqué : %sx%s", size[0], size[1])
+                self._crop_progress(f"Bandes noires retirées ({size[0]}×{size[1]}).", 0.9)
+            else:
+                logger.info("Cadrage : aucune bande noire significative.")
+                self._crop_progress("Aucune bande noire à retirer.", 0.9)
+        except Exception as exc:  # noqa: BLE001 - le cadrage ne doit rien casser
+            logger.warning("Cadrage ignoré, vidéo d'origine conservée : %s", exc)
+
+    def _crop_progress(self, message, progress):
+        if self.config.event_callback:
+            self.config.event_callback({"type": "state", "creator": self.user,
+                                        "state": "finalizing", "message": message,
+                                        "progress": progress})
 
     def _record_live_urls(self, user, room_id, live_urls, output):
         min_stream_bytes = 4096
