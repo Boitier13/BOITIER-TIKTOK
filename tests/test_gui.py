@@ -1,15 +1,28 @@
 """Interface : états, absence des fonctions supprimées, français et historique."""
 
 import json
+import os
 import sys
 import time
 from pathlib import Path
 
 import pytest
 
-# Ces tests pilotent une vraie fenêtre : sans Tk (Linux d'intégration continue,
-# environnement sans bureau), on les ignore au lieu de casser la collecte.
-tk = pytest.importorskip("tkinter", reason="Tkinter indisponible sur ce système")
+try:
+    import tkinter as tk
+except Exception:  # pragma: no cover - dépend de la plateforme
+    tk = None
+
+# Il ne suffit pas que Tkinter soit importable : il faut un affichage.
+_DISPLAY = bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+GUI = tk is not None and (sys.platform in ("win32", "darwin") or _DISPLAY)
+if not GUI:
+    # Import de gui/customtkinter impossible sans Tk : on saute tout le module.
+    pytest.skip("Interface graphique indisponible", allow_module_level=True)
+
+from tests.conftest import GUI_REASON, _graphical_session  # noqa: E402
+
+pytestmark = pytest.mark.skipif(not _graphical_session(), reason=GUI_REASON)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import gui
@@ -150,12 +163,15 @@ def test_stop_selected_is_independent(app):
     assert app.manager.jobs["bob"]["state"] == "connecting"
 
 
-def test_invalid_duration_shows_error_before_start(app, monkeypatch):
+@pytest.mark.parametrize("value", ["-5", "abc"])
+def test_invalid_duration_is_refused_without_dialog(app, monkeypatch, value):
+    # La durée est validée avant tout ajout : jamais de boîte de dialogue ici.
     monkeypatch.setattr(gui.messagebox, "showerror",
                         lambda *a, **k: (_ for _ in ()).throw(AssertionError("dialogue")))
-    app.duration.set("-5")
-    app.start()  # aucune exception : le message est affiché dans la barre d'état
+    app.duration.set(value)
+    app.start()
     assert "durée" in app.notice.get().lower()
+    assert app.manager.options == []  # rien n'a été lancé
 
 
 def test_check_now_checks_saved_creators(app):

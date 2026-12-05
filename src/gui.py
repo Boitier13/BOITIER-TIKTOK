@@ -296,7 +296,10 @@ class RecorderApp:
     def _start_creator(self, target):
         if self.closing:
             return
-        duration = int(self.duration.get() or 0)
+        try:
+            duration = int(self.duration.get() or 0)
+        except ValueError:
+            raise ValueError("La durée maximale doit être un nombre entier positif.") from None
         if duration < 0:
             raise ValueError("La durée maximale doit être 0 ou plus.")
         creator = self.history.add(target)
@@ -551,7 +554,9 @@ class RecorderApp:
             set_if_changed(self.status_text,
                            "Sauvegarde" if any(s["state"] == "finalizing" for s in sessions)
                            else "Connexion")
-        elif self.state != "error":
+        elif self.state not in ("error", "finished"):
+            # Après une erreur, le badge reste « À vérifier » : seul un nouvel
+            # événement de session doit le ramener à l'état de repos.
             set_if_changed(self.status_text, "Prêt à enregistrer")
         configure_if_changed(self.badge,
                              fg_color=("#e6eaff", "#27375a") if active else ("#def2eb", "#18382f"),

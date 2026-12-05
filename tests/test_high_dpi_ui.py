@@ -1,10 +1,22 @@
 """Vérifie chaque fenêtre CTk de production dans son propre processus."""
+import os
 import subprocess
 import sys
 from pathlib import Path
+
 import pytest
 
-pytest.importorskip("tkinter", reason="Tkinter indisponible sur ce système")
+try:
+    import tkinter as tk
+except Exception:  # pragma: no cover - dépend de la plateforme
+    tk = None
+
+# Il ne suffit pas que Tkinter soit importable : il faut un affichage.
+_DISPLAY = bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+GUI = tk is not None and (sys.platform in ("win32", "darwin") or _DISPLAY)
+if not GUI:
+    # Import de gui/customtkinter impossible sans Tk : on saute tout le module.
+    pytest.skip("Interface graphique indisponible", allow_module_level=True)
 import customtkinter as ctk  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))

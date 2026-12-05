@@ -17,24 +17,10 @@ jobs:
         run: |
           python -m pip install -r requirements-lock.txt
           python -m pip install pytest==9.2.0
-          python -m pip list
       - name: Byte-compile every module
         run: python -m compileall -q src tests tools packaging
-      - name: Version Python
-        run: python -VV
       - name: Tests (les tests d'interface se sautent d'eux-mêmes sans Tk)
-        id: tests
-        continue-on-error: true
-        shell: bash
-        run: |
-          set -o pipefail
-          python -m pytest -q -rf --tb=line 2>&1 | tee pytest-report.txt
-      - name: Publier l'échec en annotation
-        if: steps.tests.outcome == 'failure'
-        shell: bash
-        run: |
-          echo "::error title=Rapport pytest::$(tail -c 3500 pytest-report.txt | tr '\n' ' ' | sed 's/%/%25/g')"
-          exit 1
+        run: python -m pytest -q -rf
 
   windows:
     runs-on: windows-latest
@@ -51,20 +37,7 @@ jobs:
           $engine = python -c "import sys;sys.path.insert(0,'src');from video_engine import ensure_ffmpeg;print(ensure_ffmpeg('build/ci-engine'))"
           Split-Path $engine | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Regression tests
-        id: win_tests
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          python -m pytest -q -rf --tb=line 2>&1 | Tee-Object -FilePath pytest-report.txt
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-      - name: Publier l'échec en annotation (Windows)
-        if: steps.win_tests.outcome == 'failure'
-        shell: pwsh
-        run: |
-          $report = (Get-Content pytest-report.txt -Tail 40) -join ' '
-          $report = $report -replace '%','%25' -replace "`r",'' -replace "`n",' '
-          Write-Output "::error title=Rapport pytest Windows::$report"
-          exit 1
+        run: python -m pytest -q -rf
       - name: Audit runtime dependencies
         run: python -m pip_audit -r requirements-lock.txt --no-deps --disable-pip --format json --output dependency-audit.json
       - name: Build portable release
