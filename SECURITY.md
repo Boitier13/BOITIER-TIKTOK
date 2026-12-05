@@ -6,7 +6,7 @@ Téléchargez uniquement les fichiers attachés à une release de ce dépôt. Co
 l'empreinte du ZIP avec le `SHA256SUMS.txt` de cette release, par exemple :
 
 ```powershell
-Get-FileHash .\BOITIER-TIKTOK-LIVE-1.4.0-Windows-x64.zip -Algorithm SHA256
+Get-FileHash .\BOITIER-TIKTOK-LIVE-1.4.1-Windows-x64.zip -Algorithm SHA256
 ```
 
 Le rapport de sécurité de la release enregistre l'empreinte exacte de l'artefact,
