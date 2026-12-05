@@ -1,46 +1,44 @@
-# Privacy and network behaviour
+# Confidentialité et réseau
 
-The desktop app keeps recordings, settings, creator history, logs and imported
-TikTok cookies locally. It has no analytics, crash-report upload, desktop
-capture, microphone input, auto-start entry or automatic recording upload.
-The optional legacy Telegram CLI module is source-only and requires explicit
-configuration; the desktop release does not include or invoke it.
+L'application de bureau conserve localement les enregistrements, les réglages,
+la liste des créateurs, les journaux et les cookies TikTok importés. Elle ne
+contient ni statistiques d'usage, ni remontée d'incident, ni capture d'écran,
+ni micro, ni démarrage automatique, ni envoi automatique des enregistrements.
 
-## Connections
+## Connexions
 
-- `www.tiktok.com`, TikTok webcast endpoints, TikTok WebSockets and media CDNs:
-  creator/room lookup, authentication checks, media, comments and panel events.
-- Public avatar CDNs: participant profile pictures, requested without cookies.
-- `tikrec.com`: the inherited room lookup signing helper. Its requests receive
-  ordinary creator lookup parameters, not the configured TikTok cookie jar.
-- TikTokLive/Euler signing services, including `tiktok.eulerstream.com` and
-  signing endpoints configured by the pinned TikTokLive dependency: anonymous
-  event-connection setup, room identifiers and normal connection metadata.
-- `www.gyan.dev`: one-time, pinned FFmpeg download if no engine is available.
-  The complete archive SHA-256 is checked before any executable is extracted.
+- `www.tiktok.com`, les points d'accès webcast de TikTok et les CDN média :
+  recherche du créateur et de la salle, vérification de l'accès, média.
+- `tikrec.com` : service de signature hérité pour retrouver l'identifiant de
+  salle. Ses requêtes reçoivent le pseudo du créateur, jamais les cookies TikTok.
+- `www.gyan.dev` : téléchargement unique et épinglé de FFmpeg si aucun moteur
+  n'est disponible. L'empreinte SHA-256 complète est vérifiée avant toute
+  extraction d'exécutable.
 
-Normal internet requests reveal the requesting IP and user-agent to the service
-receiving them. TikTok may associate an authenticated request with its account.
-The app cannot control third-party service retention or TikTok's tracking.
+Toute requête Internet révèle l'adresse IP et l'agent utilisateur au service
+destinataire. TikTok peut associer une requête authentifiée à un compte.
+L'application ne contrôle ni la conservation ni le suivi des services tiers.
 
-Configured login cookies are installed as secure `.tiktok.com` domain cookies
-in the HTTP clients. They are not given to media/avatars on other domains or to
-the third-party signing helper. The TikTokLive event client is anonymous.
-See `src/http_utils/http_client.py` and its cookie-scope regression tests.
+Les cookies de connexion configurés sont installés comme cookies sécurisés de
+domaine `.tiktok.com` dans les clients HTTP. Ils ne sont transmis ni aux CDN
+média, ni à un autre domaine, ni au service de signature tiers. Voir
+`src/http_utils/http_client.py` et ses tests de portée des cookies.
 
-## Local login files
+## Fichiers de connexion locaux
 
-The Chrome exporter reads applicable TikTok cookies only after its Export
-button is pressed. It creates a local JSON download and makes no network upload.
-The recorder validates the format and imports it under
-`data/src/cookies.local.json`. The file is **plaintext**, not encrypted by this
-application. Anyone with access to that file may be able to use the session.
-Keep the `data` folder and exported JSON private. Remove unneeded exports using
-your file manager, and use TikTok's normal session management to revoke access.
+L'exportateur Chrome ne lit les cookies TikTok applicables qu'après un clic sur
+Exporter. Il crée un fichier JSON local et n'effectue aucun envoi réseau.
+L'enregistreur valide le format et l'importe dans `data/src/cookies.local.json`.
+Ce fichier est **en clair**, non chiffré par l'application. Toute personne ayant
+accès à ce fichier peut utiliser la session. Gardez le dossier `data` et les
+exports JSON privés, supprimez les exports inutiles et révoquez l'accès via la
+gestion des sessions TikTok.
 
-Recordings can contain other people's voices, profiles and comments. Logs may
-contain creator names, room IDs, local filenames and error details. Inspect them
-before sharing. None of this personal data belongs in a public bug report.
+Les vidéos peuvent contenir la voix, l'image et des informations d'autres
+personnes. Les journaux peuvent contenir des pseudos, des identifiants de salle,
+des noms de fichiers locaux et des détails d'erreur. Inspectez-les avant de les
+partager. Aucune de ces données personnelles n'a sa place dans un rapport public.
 
-The repository and release archives contain no maintainer cookies, account
-sessions, creator watch list, recordings, private logs or configuration files.
+Le dépôt et les archives de release ne contiennent ni cookie de mainteneur, ni
+session de compte, ni liste de créateurs, ni enregistrement, ni journal privé,
+ni fichier de configuration.

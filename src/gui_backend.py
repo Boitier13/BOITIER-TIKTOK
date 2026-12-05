@@ -1,63 +1,61 @@
-"""Threaded recorder controller for the desktop UI.
+"""Contrôleur d'un enregistrement, exécuté dans un processus isolé.
 
-Callbacks carry plain dictionaries and can occur on the worker or event-feed
-threads. A UI must enqueue these events before touching its widgets.
+Les rappels transportent des dictionnaires simples. Ils peuvent provenir de
+threads réseau : l'interface doit les mettre en file avant de toucher ses
+widgets. Aucun cookie ne traverse jamais la sortie standard du worker.
 """
 
-import logging
 import re
-import shutil
 import threading
+import time
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
 from core.tiktok_recorder import TikTokRecorder
-from core.output_options import OutputOptions
-from utils.enums import Mode
 from utils.logger_manager import logger
 from utils.recorder_config import RecorderConfig
 from utils.login_store import load_login_settings
 from video_engine import find_ffmpeg, ensure_ffmpeg
 
+QUALITIES = ("original", "480p")
+
 
 def parse_target(target):
+    """Valide un pseudo ou un lien LIVE et retourne ``(pseudo, url)``."""
     target = str(target).strip()
     if target.startswith("https://"):
         parts = urlsplit(target)
         if parts.hostname not in ("tiktok.com", "www.tiktok.com"):
-            raise ValueError("Enter a TikTok username or a full TikTok LIVE link.")
+            raise ValueError("Saisissez un pseudo TikTok ou un lien LIVE complet.")
         match = re.fullmatch(r"/@([A-Za-z0-9._]+)/live/?", parts.path)
         if not match or parts.username or parts.password or parts.port not in (None, 443):
-            raise ValueError("Use a LIVE link such as https://www.tiktok.com/@creator/live.")
-        return match.group(1), "https://www.tiktok.com/@" + match.group(1) + "/live"
+            raise ValueError(
+                "Utilisez un lien LIVE du type https://www.tiktok.com/@createur/live."
+            )
+        return match.group(1), "https://www.tiktok.com/@%s/live" % match.group(1)
     match = re.fullmatch(r"@?([A-Za-z0-9._]+)", target)
     if not match:
-        raise ValueError("Enter one TikTok username, for example @example_creator.")
+        raise ValueError("Saisissez un seul pseudo TikTok, par exemple @mon_createur.")
     return match.group(1), None
 
 
 def safe_message(value):
-    """Keep useful log text without exposing cookie values or signed URLs."""
+    """Conserve un message utile sans jamais exposer cookies ni URL signées."""
     message = str(value).replace("\r", " ").strip()
+
     def clean_url(match):
         try:
             parts = urlsplit(match.group(0))
-            return urlunsplit((parts.scheme, parts.netloc.split("@")[-1], parts.path, "", ""))
+            return urlunsplit((parts.scheme, parts.netloc.split("@")[-1],
+                               parts.path, "", ""))
         except ValueError:
             return "[URL]"
+
     message = re.sub(r"https?://[^\s]+", clean_url, message)
-    message = re.sub(r"(?i)(sessionid(?:_ss)?|authorization|access[_-]?key|token|cookie)\s*[:=]\s*[^\s,;]+",
-                     r"\1=[redacted]", message)
+    message = re.sub(
+        r"(?i)(sessionid(?:_ss)?|authorization|access[_-]?key|token|cookie)\s*[:=]\s*[^\s,;]+",
+        r"\1=[masqué]", message)
     return message[:1200]
-
-
-class _EventLogHandler(logging.Handler):
-    def __init__(self, emit):
-        super().__init__(logging.INFO)
-        self.emit_event = emit
-
-    def emit(self, record):
-        self.emit_event({"type": "log", "message": safe_message(record.getMessage())})
 
 
 class RecorderJob:
@@ -81,65 +79,59 @@ class RecorderJob:
         try:
             self.on_event(event)
         except Exception:
-            # Display failures must never interrupt recording or conversion.
-            logger.debug("GUI event consumer failed", exc_info=True)
+            logger.debug("Consommateur d'événements défaillant", exc_info=True)
 
-    def start(self, target, output, mode="manual", panel=True, duration=0, interval=5,
-              guests=None, comments=None, layout="combined"):
+    def start(self, target, output, duration=0, quality="480p"):
         with self._lock:
             if self.is_running:
-                raise RuntimeError("A recording is already running.")
-            selected = OutputOptions.from_legacy(panel, guests, comments, layout)
+                raise RuntimeError("Un enregistrement est déjà en cours.")
             username, url = parse_target(target)
-            if mode not in ("manual", "automatic"):
-                raise ValueError("Choose Record now or Monitor automatically.")
             try:
-                duration, interval = int(duration), int(interval)
+                duration = int(duration)
             except (TypeError, ValueError) as exc:
-                raise ValueError("Duration and check interval must be whole numbers.") from exc
+                raise ValueError("La durée doit être un nombre entier de secondes.") from exc
             if duration < 0:
-                raise ValueError("Duration cannot be negative. Use 0 for no time limit.")
-            if interval < 1:
-                raise ValueError("The check interval must be at least one minute.")
+                raise ValueError("La durée ne peut pas être négative.")
+            if quality not in QUALITIES:
+                raise ValueError("Choisissez une qualité : Originale ou 480p.")
             if not str(output).strip():
-                raise ValueError("Choose a folder for saved recordings.")
+                raise ValueError("Choisissez un dossier pour les enregistrements.")
             folder = Path(output).expanduser().resolve()
             folder.mkdir(parents=True, exist_ok=True)
             if not folder.is_dir():
-                raise ValueError("Choose a folder, not a file, for recordings.")
+                raise ValueError("Choisissez un dossier, pas un fichier.")
             ffmpeg = find_ffmpeg(self.root_dir)
             self._stop_event = threading.Event()
             config = RecorderConfig(
-                mode=Mode.MANUAL if mode == "manual" else Mode.AUTOMATIC,
                 user=None if url else username, url=url, output=str(folder),
-                automatic_interval=interval, duration=duration or None,
-                panel=selected.guests or selected.comments, guests=selected.guests,
-                comments=selected.comments, layout=selected.layout, ffmpeg_path=ffmpeg,
+                duration=duration or None, quality=quality, ffmpeg_path=ffmpeg,
                 stop_event=self._stop_event, event_callback=self._emit,
             )
             self._state = "connecting"
-            self._thread = threading.Thread(target=self._run, args=(config,), daemon=True,
-                                            name="TikTok recorder")
+            self._thread = threading.Thread(target=self._run, args=(config,),
+                                            daemon=True, name="Enregistrement")
             self._thread.start()
 
     def _run(self, config):
-        handler = _EventLogHandler(self._emit)
-        logger.addHandler(handler)
-        result = {"type": "state", "state": "finished", "message": "Recording finished. Saved videos are ready."}
+        result = {"type": "state", "state": "finished",
+                  "message": "Enregistrement terminé."}
         try:
-            self._emit({"type": "state", "state": "connecting", "message": "Connecting to TikTok..."})
+            self._emit({"type": "state", "state": "connecting",
+                        "message": "Connexion à TikTok…"})
             config.cookies = load_login_settings(self.root_dir)
             if not config.ffmpeg_path:
-                config.ffmpeg_path = ensure_ffmpeg(self.root_dir,
-                    progress=lambda message: self._emit({"type": "state", "state": "connecting", "message": message}),
+                config.ffmpeg_path = ensure_ffmpeg(
+                    self.root_dir,
+                    progress=lambda message: self._emit(
+                        {"type": "state", "state": "connecting", "message": message}),
                     stop_event=self._stop_event)
             TikTokRecorder(config).run()
             if self._stop_event.is_set():
-                result["message"] = "Stopped. Any recorded video has been saved."
+                result["message"] = "Arrêté. La vidéo capturée a été sauvegardée."
         except Exception as exc:
-            result = {"type": "state", "state": "error", "message": safe_message(exc)}
+            result = {"type": "state", "state": "error",
+                      "message": safe_message(exc)}
         finally:
-            logger.removeHandler(handler)
             self._emit(result)
 
     def stop(self):
@@ -147,6 +139,8 @@ class RecorderJob:
             return
         self._stop_event.set()
         if self._state == "finalizing":
-            self._emit({"type": "log", "message": "Finishing the MP4. Please wait for saving to complete."})
+            self._emit({"type": "log",
+                        "message": "Sauvegarde en cours, merci de patienter…"})
         else:
-            self._emit({"type": "state", "state": "stopping", "message": "Stopping and saving the current recording..."})
+            self._emit({"type": "state", "state": "stopping",
+                        "message": "Arrêt et sauvegarde de l'enregistrement…"})

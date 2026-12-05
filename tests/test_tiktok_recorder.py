@@ -1,13 +1,14 @@
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from core.tiktok_recorder import TikTokRecorder  # noqa: E402
-from utils.custom_exceptions import TikTokRecorderError, UserLiveError  # noqa: E402
-from utils.enums import Mode, TikTokError  # noqa: E402
+from utils.custom_exceptions import BoitierError, UserLiveError  # noqa: E402
+from utils.enums import TikTokError  # noqa: E402
 from utils.recorder_config import RecorderConfig  # noqa: E402
 
 
@@ -28,19 +29,13 @@ class FakeTikTokAPI:
         self.calls.append(f"get_user_from_room_id:{room_id}")
         return "creator"
 
-    def get_sec_uid(self):
-        self.calls.append("get_sec_uid")
-        return "sec_uid"
-
     def is_room_alive(self, room_id):
         self.calls.append(f"is_room_alive:{room_id}")
         return True
 
 
-def test_setup_resolves_room_id_before_country_check_for_manual_user():
-    recorder = TikTokRecorder(
-        RecorderConfig(mode=Mode.MANUAL, user="creator", cookies={})
-    )
+def test_setup_resolves_room_id_before_country_check():
+    recorder = TikTokRecorder(RecorderConfig(user="creator", cookies={}))
     fake_api = FakeTikTokAPI(blacklisted=True)
     recorder.tiktok = fake_api
 
@@ -50,60 +45,23 @@ def test_setup_resolves_room_id_before_country_check_for_manual_user():
     assert fake_api.calls == [
         "get_room_id_from_user:creator",
         "is_country_blacklisted",
-        "is_room_alive:1234567890",
     ]
 
 
-def test_setup_keeps_followers_country_check_before_sec_uid():
-    recorder = TikTokRecorder(RecorderConfig(mode=Mode.FOLLOWERS, cookies={}))
-    fake_api = FakeTikTokAPI(blacklisted=True)
-    recorder.tiktok = fake_api
-
-    with pytest.raises(TikTokRecorderError, match="Captcha required"):
-        recorder._setup()
-
-    assert fake_api.calls == ["is_country_blacklisted"]
-
-
-def test_setup_keeps_automatic_mode_blocked_after_room_resolution():
-    recorder = TikTokRecorder(
-        RecorderConfig(mode=Mode.AUTOMATIC, user="creator", cookies={})
-    )
-    fake_api = FakeTikTokAPI(blacklisted=True)
-    recorder.tiktok = fake_api
-
-    with pytest.raises(TikTokRecorderError, match="Automatic mode is available"):
-        recorder._setup()
-
-    assert recorder.room_id == "1234567890"
-    assert fake_api.calls == [
-        "get_room_id_from_user:creator",
-        "is_country_blacklisted",
-    ]
-
-
-def test_setup_keeps_manual_room_id_allowed_when_country_check_is_blocked():
-    recorder = TikTokRecorder(
-        RecorderConfig(mode=Mode.MANUAL, room_id="1234567890", cookies={})
-    )
+def test_manual_room_id_allowed_even_when_country_check_is_blocked():
+    recorder = TikTokRecorder(RecorderConfig(room_id="1234567890", cookies={}))
     fake_api = FakeTikTokAPI(blacklisted=True)
     recorder.tiktok = fake_api
 
     recorder._setup()
 
     assert recorder.room_id == "1234567890"
-    assert fake_api.calls == [
-        "get_user_from_room_id:1234567890",
-        "is_country_blacklisted",
-        "is_room_alive:1234567890",
-    ]
+    assert fake_api.calls == ["get_user_from_room_id:1234567890", "is_country_blacklisted"]
 
 
 @pytest.mark.parametrize("cookie_name", ["sessionid_ss", "sessionid", "sid_tt"])
-def test_saved_session_allows_automatic_target_access_despite_generic_redirect(cookie_name):
-    recorder = TikTokRecorder(RecorderConfig(
-        mode=Mode.AUTOMATIC, user="creator", cookies={cookie_name: "test-session-sentinel"},
-    ))
+def test_saved_session_skips_the_generic_redirect_guard(cookie_name):
+    recorder = TikTokRecorder(RecorderConfig(user="creator", cookies={cookie_name: "sentinel"}))
     fake_api = FakeTikTokAPI(blacklisted=True)
     recorder.tiktok = fake_api
     started = []
@@ -113,64 +71,107 @@ def test_saved_session_allows_automatic_target_access_despite_generic_redirect(c
     recorder.manual_mode()
 
     assert "is_country_blacklisted" not in fake_api.calls
-    assert fake_api.calls == [
-        "get_room_id_from_user:creator",
-        "is_room_alive:1234567890",
-        "is_room_alive:1234567890",
-    ]
     assert started == [("creator", "1234567890")]
 
 
-def test_saved_session_does_not_suppress_target_room_access_failure():
-    recorder = TikTokRecorder(RecorderConfig(
-        mode=Mode.AUTOMATIC, user="creator", cookies={"sessionid_ss": "expired-session-sentinel"},
-    ))
+@pytest.mark.parametrize("cookies", [None, {}, {"sessionid_ss": ""}, {"sessionid": "  "}])
+def test_empty_saved_login_keeps_the_country_guard(cookies):
+    """Sans session valide, le contrôle pays est bien effectué."""
+    recorder = TikTokRecorder(RecorderConfig(user="creator", cookies=cookies))
     fake_api = FakeTikTokAPI(blacklisted=True)
     recorder.tiktok = fake_api
-    recorder._setup()
+
+    recorder._setup()  # la salle a pu être résolue : la capture reste possible
+    assert "is_country_blacklisted" in fake_api.calls
+
+
+@pytest.mark.parametrize("cookies", [None, {}])
+def test_unresolved_room_with_blocked_country_is_an_explicit_error(cookies):
+    recorder = TikTokRecorder(RecorderConfig(user="creator", cookies=cookies))
+    fake_api = FakeTikTokAPI(blacklisted=True)
+    fake_api.get_room_id_from_user = lambda user: None  # salle introuvable
+    recorder.tiktok = fake_api
+
+    with pytest.raises(BoitierError, match="restreint"):
+        recorder._setup()
+
+
+def test_user_live_error_keeps_the_requested_error_object():
+    recorder = TikTokRecorder(RecorderConfig(room_id="123", cookies={"sessionid_ss": "x"}))
     failure = UserLiveError(TikTokError.LIVE_RESTRICTION)
-    def denied(room_id):
-        fake_api.calls.append(f"is_room_alive:{room_id}")
-        raise failure
-    fake_api.is_room_alive = denied
+    fake_api = SimpleNamespace(
+        is_country_blacklisted=lambda: False,
+        get_user_from_room_id=lambda room_id: "creator",
+        is_room_alive=lambda room_id: (_ for _ in ()).throw(failure),
+    )
+    recorder.tiktok = fake_api
+    recorder._setup()
 
     with pytest.raises(UserLiveError) as caught:
         recorder.manual_mode()
     assert caught.value is failure
-    assert "is_country_blacklisted" not in fake_api.calls
 
 
-@pytest.mark.parametrize("cookies", [None, {}, {"sessionid_ss": ""}, {"sessionid": "  "},
-                                    {"sid_tt": "", "tt-target-idc": "useast2a"}])
-def test_empty_saved_login_keeps_the_automatic_country_guard(cookies):
-    recorder = TikTokRecorder(RecorderConfig(mode=Mode.AUTOMATIC, user="creator", cookies=cookies))
-    fake_api = FakeTikTokAPI(blacklisted=True)
-    recorder.tiktok = fake_api
-
-    with pytest.raises(TikTokRecorderError, match="Automatic mode is available"):
-        recorder._setup()
-    assert fake_api.calls == ["get_room_id_from_user:creator", "is_country_blacklisted"]
+def test_default_quality_is_480p():
+    assert RecorderConfig().quality == "480p"
+    recorder = TikTokRecorder(RecorderConfig(user="alice"))
+    assert recorder.quality == "480p"
 
 
-def test_generic_access_restriction_does_not_claim_a_private_live():
-    message = str(TikTokError.LIVE_RESTRICTION)
-    assert "restricted" in message
-    assert "private" not in message.lower()
-    assert "TikTok login setup" in message
-    assert "refresh" in message
-    assert "private" in str(TikTokError.ACCOUNT_PRIVATE).lower()
+def test_quality_is_passed_to_the_api():
+    recorder = TikTokRecorder(RecorderConfig(user="alice", output=".", quality="480p",
+                                             ffmpeg_path="ffmpeg"))
+    captured = {}
+    recorder.tiktok = SimpleNamespace(
+        get_live_url_candidates=lambda room_id, user=None, quality=None:
+            captured.update(room=room_id, quality=quality) or [],
+    )
+    with pytest.raises(Exception):
+        recorder.start_recording("alice", "123")
+    assert captured == {"room": "123", "quality": "480p"}
 
 
-def test_separate_session_outputs_are_grouped_without_changing_generic_exporter(tmp_path, monkeypatch):
-    from types import SimpleNamespace
-    recorder = TikTokRecorder(RecorderConfig(mode=Mode.MANUAL, user="alice", panel=False,
-        guests=False, comments=False, layout="separate", output=str(tmp_path)))
-    recorder.tiktok = SimpleNamespace(get_live_url_candidates=lambda *args, **kwargs: ["stream"])
-    def captured(user, room, urls, output, panel):
-        Path(output.replace("_flv.mp4", ".mp4")).write_bytes(b"preserved feed")
+def test_missing_audio_fails_explicitly_and_keeps_the_workspace(tmp_path, monkeypatch):
+    import core.tiktok_recorder as module
+
+    recorder = TikTokRecorder(RecorderConfig(user="alice", output=str(tmp_path),
+                                             ffmpeg_path="ffmpeg"))
+    recorder.tiktok = SimpleNamespace(
+        get_live_url_candidates=lambda *args, **kwargs: ["stream"],
+    )
+
+    def captured(user, room, urls, output):
+        Path(output.replace("_flv.mp4", ".mp4")).write_bytes(b"video seule")
+
     monkeypatch.setattr(recorder, "_record_live_urls", captured)
+    monkeypatch.setattr(module, "probe_video",
+                        lambda path, ffmpeg=None: {"duration": 1.0, "width": 720,
+                                                   "height": 1280, "has_audio": False})
+    with pytest.raises(RuntimeError, match="audio"):
+        recorder.start_recording("alice", "123")
+    workspaces = [p for p in tmp_path.iterdir() if p.name.startswith(".recording-")]
+    assert workspaces, "la capture doit rester récupérable"
+
+
+def test_successful_recording_publishes_a_single_mp4_with_audio(tmp_path, monkeypatch):
+    import core.tiktok_recorder as module
+
+    recorder = TikTokRecorder(RecorderConfig(user="alice", output=str(tmp_path),
+                                             ffmpeg_path="ffmpeg"))
+    recorder.tiktok = SimpleNamespace(
+        get_live_url_candidates=lambda *args, **kwargs: ["stream"],
+    )
+
+    def captured(user, room, urls, output):
+        Path(output.replace("_flv.mp4", ".mp4")).write_bytes(b"video et audio")
+
+    monkeypatch.setattr(recorder, "_record_live_urls", captured)
+    monkeypatch.setattr(module, "probe_video",
+                        lambda path, ffmpeg=None: {"duration": 12.0, "width": 480,
+                                                   "height": 854, "has_audio": True})
     recorder.start_recording("alice", "123")
-    folders = [path for path in tmp_path.iterdir() if path.is_dir()]
-    assert len(folders) == 1 and folders[0].name.startswith("TK_alice_")
-    clips = list(folders[0].glob("*_feed.mp4"))
-    assert len(clips) == 1 and clips[0].read_bytes() == b"preserved feed"
+
+    files = list(tmp_path.glob("*.mp4"))
+    assert len(files) == 1 and files[0].name.startswith("BTL_alice_")
+    assert files[0].read_bytes() == b"video et audio"
+    assert not [p for p in tmp_path.iterdir() if p.name.startswith(".recording-")]

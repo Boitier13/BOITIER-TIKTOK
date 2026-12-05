@@ -1,4 +1,4 @@
-"""DPI-aware native controls and a consistent, equal-height tab strip."""
+"""Contrôles natifs adaptés au DPI et coquille d'interface cohérente."""
 import customtkinter as ctk
 from tkinter import ttk
 from customtkinter.windows.widgets.core_rendering import DrawEngine
@@ -20,6 +20,7 @@ BG, CARD, FIELD, TEXT, MUTED, LINE, ACCENT, GREEN = (
 SURFACE, HOVER = ("#e8ecf7", "#263149"), ("#dce3f5", "#33415d")
 BORDER, BAR = ("#cbd3e2", "#344159"), ("#e9edf7", "#131c2b")
 SELECTED, SELECTED_HOVER = ("#d2dcff", "#354777"), ("#c4d0fa", "#435789")
+WARN, WARN_HOVER = ("#e7a33a", "#a86f14"), ("#f2b95c", "#c4862a")
 PRIMARY = "#5267e8"
 
 ctk.set_appearance_mode("light")
@@ -27,14 +28,14 @@ ctk.set_default_color_theme("blue")
 
 
 def configure_if_changed(widget, **options):
-    """Avoid CTk redraws when a periodic refresh repeats the current state."""
+    """Évite un redessin CTk quand l'état périodique ne change pas."""
     changed = {key: value for key, value in options.items() if widget.cget(key) != value}
     if changed:
         widget.configure(**changed)
 
 
 def set_if_changed(variable, value):
-    """Tk variable writes notify widgets even when the text stays the same."""
+    """Les variables Tk notifient même sans changement : on filtre."""
     if variable.get() != value:
         variable.set(value)
 
@@ -54,19 +55,22 @@ class Entry(StateMixin, ctk.CTkEntry):
 class Button(StateMixin, ctk.CTkButton):
     def __init__(self, master, style=None, **kw):
         primary = style == "Start.TButton"
-        # ttk parents do not notify CTk when their style background changes.
-        # Keep the rounded corners tied to the light/dark card palette.
+        secondary = style == "Stop.TButton"
         if isinstance(master, ttk.Frame):
             kw.setdefault("bg_color", CARD)
-        super().__init__(master, height=36, corner_radius=10,
-                         fg_color=PRIMARY if primary else SURFACE,
-                         hover_color="#4255ce" if primary else HOVER,
-                         text_color="white" if primary else TEXT,
+        if secondary:
+            fg, hover, text = WARN, WARN_HOVER, "#ffffff"
+        else:
+            fg = PRIMARY if primary else SURFACE
+            hover = "#4255ce" if primary else HOVER
+            text = "white" if primary else TEXT
+        super().__init__(master, height=36, corner_radius=10, fg_color=fg,
+                         hover_color=hover, text_color=text,
                          font=("Segoe UI", 12, "bold"), **kw)
 
 
 class _InsetPillEngine(DrawEngine):
-    """Keep the thumb inside the bordered track in the pinned CTk renderer."""
+    """Garde le curseur à l'intérieur de la piste bordée du moteur CTk figé."""
     def draw_rounded_slider_with_border_and_button(self, width, height, corner_radius,
             border_width, button_length, button_corner_radius, slider_value, orientation):
         changed = self.draw_rounded_progress_bar_with_border(width, height, corner_radius,
@@ -85,7 +89,7 @@ class _InsetPillEngine(DrawEngine):
 
 
 class PillSwitch(StateMixin, ctk.CTkSwitch):
-    """Shared binary control: thumb left is Off, thumb right is On."""
+    """Contrôle binaire : curseur à gauche = désactivé, à droite = activé."""
     def __init__(self, master, **kw):
         if isinstance(master, ttk.Frame):
             kw.setdefault("bg_color", CARD)
@@ -103,9 +107,8 @@ class PillSwitch(StateMixin, ctk.CTkSwitch):
         self._draw()
 
 
-
 class ChoicePills(ctk.CTkSegmentedButton):
-    """Use the same rounded choice group for modes, layouts and list filters."""
+    """Groupe de choix arrondi commun (qualité, thème, filtres)."""
     def __init__(self, master, **kw):
         defaults = dict(height=36, corner_radius=18, border_width=3, fg_color=LINE,
             selected_color=SELECTED, selected_hover_color=SELECTED_HOVER,
@@ -113,6 +116,7 @@ class ChoicePills(ctk.CTkSegmentedButton):
             text_color_disabled=MUTED, font=("Segoe UI", 13))
         defaults.update(kw)
         super().__init__(master, **defaults)
+
 
 def label(parent, text=None, variable=None, size=13, bold=False, muted=False, **kw):
     return ctk.CTkLabel(parent, text=text or "", textvariable=variable,
@@ -151,117 +155,119 @@ class Tabs(ctk.CTkFrame):
 
 
 def build_shell(app):
-    """Build the scalable shell; the existing recorder controller owns behavior."""
+    """Construit l'interface ; le contrôleur RecorderApp porte le comportement."""
     outer = ctk.CTkFrame(app.root, fg_color=BG, corner_radius=0)
     outer.pack(fill="both", expand=True, padx=24, pady=20)
+
     header = ctk.CTkFrame(outer, fg_color="transparent")
-    header.pack(fill="x", pady=(0, 18))
+    header.pack(fill="x", pady=(0, 16))
     title = ctk.CTkFrame(header, fg_color="transparent")
     title.pack(side="left")
-    app.title_label = label(title, "TikTok Live Recorder", size=28, bold=True)
+    app.title_label = label(title, "BOITIER TIKTOK LIVE", size=28, bold=True)
     app.title_label.pack(anchor="w")
-    app.dark_mode_switch = PillSwitch(header, text="Dark mode", variable=app.dark_mode,
+    label(title, "Enregistrement des LIVE TikTok", size=11, muted=True).pack(anchor="w")
+
+    app.dark_mode_switch = PillSwitch(header, text="Thème sombre", variable=app.dark_mode,
         command=app._toggle_dark_mode)
     app.dark_mode_switch.pack(side="right", padx=(18, 0))
     app.recording_dot = ctk.CTkLabel(header, text="●", width=28, height=34,
         text_color=MUTED, font=("Segoe UI", 22))
     app.recording_dot.pack(side="right", padx=(10, 0))
-
     app.badge = ctk.CTkLabel(header, textvariable=app.status_text, fg_color=("#def2eb", "#18382f"),
-                            text_color=GREEN, corner_radius=16, height=34, width=160,
+                            text_color=GREEN, corner_radius=16, height=34, width=170,
                             font=("Segoe UI", 12, "bold"))
     app.badge.pack(side="right")
+
     stats = ctk.CTkFrame(outer, fg_color="transparent")
-    stats.pack(fill="x", pady=(0, 18))
-    for column, (name, value) in enumerate((("RECORDING SLOTS", app.session_text),
-            ("SELECTED SESSION", app.elapsed_text), ("CONNECTED GUESTS", app.guest_text))):
+    stats.pack(fill="x", pady=(0, 16))
+    for column, (name, value) in enumerate((("ENREGISTREMENTS ACTIFS", app.session_text),
+            ("DURÉE DE LA SESSION", app.elapsed_text), ("QUALITÉ PAR DÉFAUT", app.quality_text))):
         stats.columnconfigure(column, weight=1, uniform="stats")
         box = ctk.CTkFrame(stats, fg_color=CARD, corner_radius=16, border_width=1, border_color=BORDER)
         box.grid(row=0, column=column, sticky="nsew", padx=(0 if column == 0 else 12, 0))
         label(box, name, size=10, bold=True, muted=True).pack(anchor="w", padx=18, pady=(12, 0))
         label(box, variable=value, size=21, bold=True).pack(anchor="w", padx=18, pady=(0, 12))
+
     footer = ctk.CTkFrame(outer, fg_color="transparent")
     footer.pack(side="bottom", fill="x", pady=(12, 0))
-    label(footer, variable=app.notice, size=11, muted=True, wraplength=800).pack(side="left")
-    Button(footer, text="Play latest", width=110, command=app._play_latest).pack(side="right")
-    label(footer, "1.3.0", size=11, muted=True).pack(side="right", padx=12)
+    label(footer, variable=app.notice, size=11, muted=True, wraplength=760).pack(side="left")
+    Button(footer, text="Lire le dernier", width=120,
+           command=app._play_latest).pack(side="right")
+    label(footer, "1.4.0", size=11, muted=True).pack(side="right", padx=12)
+
     body = ctk.CTkFrame(outer, fg_color="transparent")
     body.pack(fill="both", expand=True)
     app.saving_panel = ctk.CTkFrame(outer, fg_color=CARD, corner_radius=12)
-    app.saving_label = label(app.saving_panel, "Saving video", size=13, bold=True, wraplength=950, justify="left")
+    app.saving_label = label(app.saving_panel, "Sauvegarde de la vidéo", size=13, bold=True,
+                             wraplength=950, justify="left")
     app.saving_label.pack(fill="x", padx=16, pady=(10, 5))
     app.saving_bar = ctk.CTkProgressBar(app.saving_panel, height=8, corner_radius=4,
         fg_color=LINE, progress_color=PRIMARY)
     app.saving_bar.pack(fill="x", padx=16, pady=(0, 12))
     app.saving_body = body
     app.saving_bar_mode = None
+
     body.columnconfigure(1, weight=1)
     body.rowconfigure(0, weight=1)
     sidebar = ctk.CTkFrame(body, fg_color=CARD, corner_radius=18,
                           border_width=1, border_color=BORDER)
     sidebar.grid(row=0, column=0, sticky="nsew", padx=(0, 18))
+
     fixed_actions = ctk.CTkFrame(sidebar, fg_color="transparent")
     fixed_actions.pack(side="bottom", fill="x", padx=24, pady=(8, 18))
-    app.start_button = Button(fixed_actions, text="Start recording", style="Start.TButton", command=app.start)
+    app.start_button = Button(fixed_actions, text="Démarrer l'enregistrement",
+                              style="Start.TButton", command=app.start)
     app.start_button.pack(fill="x", pady=(0, 8))
-    app.stop_button = Button(fixed_actions, text="Stop all", command=app.stop, state="disabled")
+    app.stop_button = Button(fixed_actions, text="Tout arrêter", style="Stop.TButton",
+                             command=app.stop, state="disabled")
     app.stop_button.pack(fill="x")
+
     setup = ctk.CTkScrollableFrame(sidebar, width=308, fg_color=CARD, corner_radius=18)
     setup.pack(fill="both", expand=True, padx=2, pady=(6, 0))
     setup.columnconfigure(0, weight=1)
     row = 0
+
     def put(widget, pady=(0, 8)):
         nonlocal row
         widget.grid(row=row, column=0, sticky="ew", padx=14, pady=pady)
         row += 1
         return widget
-    put(label(setup, "Add creators", size=20, bold=True), (12, 12))
-    put(label(setup, "Creator or LIVE link", muted=True), (0, 4))
-    app.target_entry = put(Entry(setup, textvariable=app.target, placeholder_text="@creator"))
-    put(Button(setup, text="+  Add to creators", command=app._add_creator), (0, 16))
-    put(label(setup, "Save folder", bold=True), (0, 4))
-    put(label(setup, variable=app.output, muted=True, size=11, wraplength=275, justify="left"), (0, 3))
-    app.storage_label = put(label(setup, variable=app.storage_text, muted=True, size=11, wraplength=275), (0, 5))
-    put(Button(setup, text="Open save folder", command=app._open_folder), (0, 16))
-    put(label(setup, "Recording mode", bold=True), (0, 5))
-    app.mode_display = ctk.StringVar(value="Automatic" if app.mode.get() == "Monitor automatically" else "Manual")
-    app.mode_combo = put(ChoicePills(setup, values=["Manual", "Automatic"],
-        variable=app.mode_display, height=36, selected_color=SELECTED, selected_hover_color=SELECTED_HOVER,
-        unselected_color=SURFACE, unselected_hover_color=HOVER, text_color=TEXT,
-        text_color_disabled=MUTED, font=("Segoe UI", 13),
-        command=lambda value: app.mode.set("Monitor automatically" if value == "Automatic" else "Record now")))
-    app.auto_warning = put(label(setup, "Unattended recordings can use a lot of disk space.\nCheck your save folder regularly.",
-        size=11, wraplength=275, justify="left", fg_color=("#fff1d9", "#3c301c"), corner_radius=8), (0, 12))
-    put(label(setup, "Include in recording", bold=True), (2, 8))
-    app.feed_switch = put(PillSwitch(setup, text="Feed · always on",
-        variable=ctk.BooleanVar(value=True), state="disabled"))
-    app.panel_check = put(PillSwitch(setup, text="Guests + speaker highlights",
-        variable=app.panel_enabled, command=app._update_output_summary))
-    app.comments_check = put(PillSwitch(setup, text="Comments",
-        variable=app.comments_enabled, command=app._update_output_summary), (0, 16))
-    put(label(setup, "Save as", bold=True), (0, 5))
-    app.layout_display = ctk.StringVar(value="Separate clips" if app.output_layout.get() == "separate" else "Combined video")
-    app.layout_switch = put(ChoicePills(setup, values=["Combined video", "Separate clips"],
-        variable=app.layout_display, height=36, selected_color=SELECTED, selected_hover_color=SELECTED_HOVER,
-        unselected_color=SURFACE, unselected_hover_color=HOVER, text_color=TEXT,
-        font=("Segoe UI", 12), command=lambda value: app.output_layout.set("separate" if value == "Separate clips" else "combined")))
-    put(label(setup, variable=app.output_summary, muted=True, size=11, wraplength=275, justify="left"), (0, 4))
-    put(label(setup, "Only these outputs are saved. Speaker highlights depend on available LIVE data.",
-        muted=True, size=11, wraplength=275, justify="left"), (0, 16))
+
+    put(label(setup, "Ajouter un créateur", size=20, bold=True), (12, 12))
+    put(label(setup, "Pseudo ou lien LIVE", muted=True), (0, 4))
+    app.target_entry = put(Entry(setup, textvariable=app.target,
+                                 placeholder_text="@pseudo ou lien LIVE"))
+    put(Button(setup, text="+  Ajouter à la liste", command=app._add_creator), (0, 16))
+
+    put(label(setup, "Dossier d'enregistrement", bold=True), (0, 4))
+    put(label(setup, variable=app.output, muted=True, size=11, wraplength=275,
+              justify="left"), (0, 3))
+    app.storage_label = put(label(setup, variable=app.storage_text, muted=True, size=11,
+                                  wraplength=275), (0, 5))
+    put(Button(setup, text="Ouvrir le dossier", command=app._open_folder), (0, 16))
+
+    put(label(setup, "Qualité vidéo", bold=True), (2, 5))
+    app.quality_switch = put(ChoicePills(setup, values=["Originale", "480p"],
+        variable=app.quality_display, height=36,
+        font=("Segoe UI", 12), command=app._set_quality))
+    put(label(setup, "480p économise des données ; « Originale » garde la qualité maximale.",
+              muted=True, size=11, wraplength=275, justify="left"), (0, 16))
+
+    put(label(setup, "Durée maximale", bold=True), (0, 4))
+    put(Entry(setup, textvariable=app.duration), (0, 3))
+    put(label(setup, "En secondes. 0 = jusqu'à la fin du LIVE ou jusqu'à l'arrêt.",
+              muted=True, size=11, wraplength=275, justify="left"), (0, 16))
+
     actions = ctk.CTkFrame(setup, fg_color="transparent")
     put(actions)
     actions.columnconfigure((0, 1), weight=1, uniform="actions")
-    app.options_button = Button(actions, text="Options", width=90, command=app._options)
+    app.options_button = Button(actions, text="Réglages", width=90, command=app._options)
     app.options_button.grid(row=0, column=0, sticky="ew", padx=(0, 6))
-    app.login_button = Button(actions, text="TikTok login", width=90, command=app._login)
+    app.login_button = Button(actions, text="Connexion TikTok", width=90, command=app._login)
     app.login_button.grid(row=0, column=1, sticky="ew")
     put(label(setup, variable=app.login_text, size=11, muted=True, wraplength=275), (0, 12))
-    app.inputs = (app.target_entry, app.options_button, app.panel_check, app.comments_check, app.layout_switch)
-    app.mode.trace_add("write", lambda *_: app._update_mode())
-    for var in (app.panel_enabled, app.comments_enabled, app.output_layout):
-        var.trace_add("write", lambda *_: app._update_output_summary())
-    app._update_mode()
-    app._update_output_summary()
+
+    app.inputs = (app.target_entry, app.options_button)
     right = Tabs(body)
     right.grid(row=0, column=1, sticky="nsew")
     return right

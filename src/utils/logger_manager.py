@@ -32,7 +32,7 @@ class LoggerManager:
 
             fmt_datefmt = "%Y-%m-%d %H:%M:%S"
 
-            # 1) Console INFO handler (stdout)
+            # 1) Console INFO (stdout)
             info_handler = logging.StreamHandler()
             info_handler.setLevel(logging.INFO)
             info_handler.setFormatter(
@@ -41,7 +41,7 @@ class LoggerManager:
             info_handler.addFilter(MaxLevelFilter(logging.INFO))
             self.logger.addHandler(info_handler)
 
-            # 2) Console ERROR handler (stderr)
+            # 2) Erreurs (stderr)
             error_handler = logging.StreamHandler()
             error_handler.setLevel(logging.ERROR)
             error_handler.setFormatter(
@@ -49,10 +49,10 @@ class LoggerManager:
             )
             self.logger.addHandler(error_handler)
 
-            # 3) File handler — DEBUG level, includes full stack traces
-            #    Rotates at 5 MB, keeps 3 backups
+            # 3) Journal fichier (DEBUG, traces complètes), 5 Mo, 3 archives
+            #    Indispensable au diagnostic, jamais affiché en entier.
             file_handler = RotatingFileHandler(
-                "tiktok-recorder.log",
+                "boitier-tiktok-live.log",
                 maxBytes=5 * 1024 * 1024,
                 backupCount=3,
                 encoding="utf-8",

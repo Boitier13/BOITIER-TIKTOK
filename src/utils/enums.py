@@ -1,24 +1,9 @@
+"""Messages et statuts partagés par l'application.
+
+Tous les textes destinés à l'utilisateur sont en français. Les exceptions
+techniques restent en anglais pour faciliter le diagnostic dans les journaux.
+"""
 from enum import Enum, IntEnum
-
-
-class Regex(Enum):
-    def __str__(self):
-        return str(self.value)
-
-    IS_TIKTOK_LIVE = r".*www\.tiktok\.com.*|.*vm\.tiktok\.com.*"
-
-
-class TimeOut(IntEnum):
-    """
-    Enumeration that defines timeout values.
-    """
-
-    def __mul__(self, operator):
-        return self.value * operator
-
-    ONE_MINUTE = 60
-    AUTOMATIC_MODE = 5
-    CONNECTION_CLOSED = 2
 
 
 class StatusCode(IntEnum):
@@ -27,113 +12,45 @@ class StatusCode(IntEnum):
     MOVED = 301
 
 
-class Mode(IntEnum):
-    """
-    Enumeration that represents the recording modes.
-    """
-
-    MANUAL = 0
-    AUTOMATIC = 1
-    FOLLOWERS = 2
-
-
-class Error(Enum):
-    """
-    Enumeration that contains possible errors while using TikTok-Live-Recorder.
-    """
-
-    def __str__(self):
-        return str(self.value)
-
-    CONNECTION_CLOSED = "Connection broken by the server."
-    CONNECTION_CLOSED_AUTOMATIC = f"{CONNECTION_CLOSED}. Try again after delay of {TimeOut.CONNECTION_CLOSED} minutes"
-
-
 class TikTokError(Enum):
-    """
-    Enumeration that contains possible errors of TikTok
-    """
+    """Messages d'erreur affichés dans l'interface et le journal."""
 
     def __str__(self):
         return str(self.value)
 
     COUNTRY_BLACKLISTED = (
-        "Captcha required or country blocked. "
-        "Use a VPN, room_id, or authenticate with cookies.\n"
-        "How to set cookies: https://github.com/Michele0303/tiktok-live-recorder/blob/main/docs/GUIDE.md#how-to-set-cookies\n"
-        "How to get room_id: https://github.com/Michele0303/TikTok-Live-Recorder/blob/main/docs/GUIDE.md#how-to-get-room_id\n"
-    )
-
-    COUNTRY_BLACKLISTED_AUTO_MODE = (
-        "Automatic mode is available only in unblocked countries. "
-        "Use a VPN or authenticate with cookies.\n"
-        "How to set cookies: https://github.com/Michele0303/tiktok-live-recorder/blob/main/docs/GUIDE.md#how-to-set-cookies\n"
-    )
-
-    COUNTRY_BLACKLISTED_FOLLOWERS_MODE = (
-        "Followers mode is available only in unblocked countries. "
-        "Use a VPN or authenticate with cookies.\n"
-        "How to set cookies: https://github.com/Michele0303/tiktok-live-recorder/blob/main/docs/GUIDE.md#how-to-set-cookies\n"
+        "TikTok restreint cette requête (connexion ou pays requis). "
+        "Ouvrez la connexion TikTok dans l'application, importez vos cookies, "
+        "puis réessayez."
     )
 
     ACCOUNT_PRIVATE = (
-        "Account is private, login required. "
-        "Please add your cookies to cookies.json "
-        "https://github.com/Michele0303/tiktok-live-recorder/blob/main/docs/GUIDE.md#how-to-set-cookies"
+        "Ce compte est privé : une connexion TikTok est requise. "
+        "Importez vos cookies depuis l'application, puis réessayez."
     )
 
     ACCOUNT_PRIVATE_FOLLOW = (
-        "This account is private. Follow the creator to access their LIVE."
+        "Ce compte est privé. Suivez le créateur pour accéder à son LIVE."
     )
 
     LIVE_RESTRICTION = (
-        "TikTok restricted this LIVE request. "
-        "Open the LIVE in your browser and complete any login or CAPTCHA. "
-        "Use TikTok login setup in the recorder to add or refresh your login, then retry."
+        "TikTok a restreint l'accès à ce LIVE. Ouvrez le LIVE dans votre navigateur, "
+        "validez une éventuelle connexion ou vérification, puis réimportez votre "
+        "connexion TikTok et réessayez."
     )
 
-    USERNAME_ERROR = "Username / RoomID not found or the user has never been in live."
+    USERNAME_ERROR = "Pseudo ou identifiant de LIVE introuvable."
 
-    ROOM_ID_ERROR = "Error extracting RoomID"
+    ROOM_ID_ERROR = "Impossible de déterminer l'identifiant du LIVE."
 
-    USER_NEVER_BEEN_LIVE = "The user has never hosted a live stream on TikTok."
+    USER_NOT_CURRENTLY_LIVE = "Ce créateur n'est pas en direct actuellement."
 
-    USER_NOT_CURRENTLY_LIVE = "The user is not hosting a live stream at the moment."
+    RETRIEVE_LIVE_URL = (
+        "Impossible de récupérer l'adresse du flux vidéo. Réessayez plus tard."
+    )
 
-    RETRIEVE_LIVE_URL = "Unable to retrieve live streaming url. Please try again later."
+    INVALID_TIKTOK_LIVE_URL = "Ce lien n'est pas un lien LIVE TikTok valide."
 
-    INVALID_TIKTOK_LIVE_URL = "The provided URL is not a valid TikTok live stream."
-
-    WAF_BLOCKED = "Your IP is blocked by TikTok WAF. Please change your IP address."
-
-
-class Info(Enum):
-    """
-    Enumeration that defines the version number and the banner message.
-    """
-
-    def __str__(self):
-        return str(self.value)
-
-    def __iter__(self):
-        return iter(self.value)
-
-    NEW_FEATURES = [
-        "Rejected ended TikTok rooms that still expose stale stream URLs.",
-        "Tried alternate stream URLs and skipped empty CDN responses.",
-        "Resolved room IDs before country checks for manual username recordings.",
-        "Validated live rooms with stream info to avoid fake recordings.",
-        "Added restricted LIVE fallback for TikTok 4003110 responses.",
-        "Added -ffmpeg-path for custom FFmpeg binaries.",
-    ]
-
-    VERSION = "7.7.1"
-    BANNER = rf"""
-
-  _____ _ _   _____    _     _    _           ___                   _         
- |_   _(_) |_|_   _|__| |__ | |  (_)_ _____  | _ \___ __ ___ _ _ __| |___ _ _ 
-   | | | | / / | |/ _ \ / / | |__| \ V / -_) |   / -_) _/ _ \ '_/ _` / -_) '_|
-   |_| |_|_\_\ |_|\___/_\_\ |____|_|\_/\___| |_|_\___\__\___/_| \__,_\___|_| 
-
-   V{VERSION}
-"""
+    WAF_BLOCKED = (
+        "Votre adresse IP est bloquée par TikTok. Changez de réseau ou de connexion."
+    )

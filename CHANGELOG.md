@@ -4,6 +4,33 @@ Updated automatically from published GitHub release notes, newest first.
 
 <!-- BEGIN AUTOMATED RELEASE NOTES -->
 
+## 1.4.0 — 2026-12-05
+
+**BOITIER TIKTOK LIVE (BTL)** remplace « TikTok Live Recorder ».
+
+- Nouveau nom du produit partout : fenêtre, EXE (`BOITIER TIKTOK LIVE.exe`),
+  ZIP, worker (`recorder-worker.exe`), documentation et extension Chrome.
+- Interface entièrement en français, simplifiée à trois onglets (Créateurs,
+  Enregistrements, Journal) et recentrée sur la vidéo et l'audio.
+- Choix de qualité limité à **480p (par défaut)** et **Originale** : TikTok ne
+  sert pas de palier 360p fiable, l'option a donc été écartée. Si le 480p est
+  indisponible, la variante inférieure est utilisée et la résolution réelle est
+  affichée.
+- Historique enrichi : pseudo, date, durée, taille, qualité et état du fichier,
+  avec lecture, ouverture du dossier et suppression depuis l'interface.
+- Vérification de la présence de la piste audio à la fin de chaque enregistrement.
+- Suppression du plafond de simultanéité logiciel : un processus indépendant par
+  créateur, arrêt individuel.
+- Suppression du mode automatique, de la surveillance LIVE permanente, des
+  commentaires, des invités, des intervenants, des panneaux, des clips séparés et
+  des réglages associés.
+- Le statut LIVE est désormais vérifié à la demande (« Vérifier si en direct »)
+  ou à l'ajout d'un créateur, sans tâche de fond.
+- Retrait des dépendances devenues inutiles : `TikTokLive`, `TikTokLiveProto`,
+  `Pillow` et leurs dépendances ; notices tierces régénérées.
+- Retrait de l'héritage CLI non utilisé (mode followers, Telegram, arguments).
+- Journaux techniques conservés dans le dossier `data` pour le diagnostic.
+
 ## 1.3.0 — 2026-11-23
 
 [Release notes and downloads](https://github.com/AckwellFoley/TikTok-Live-Recorder/releases/tag/v1.3.0)

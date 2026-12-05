@@ -1,8 +1,8 @@
-"""One isolated recording, controlled by newline-delimited JSON on stdin.
+"""Un enregistrement isolé, piloté par du JSON ligne par ligne sur stdin.
 
-The first line contains ordinary recording options and the installation root.
-Cookies are loaded by RecorderJob inside this process, never sent over IPC.
-Subsequent {"command": "stop"} lines, or parent stdin EOF, request a safe stop.
+La première ligne contient les options et la racine d'installation. Les cookies
+sont chargés dans ce processus, jamais envoyés par IPC. Les lignes suivantes
+``{"command": "stop"}`` (ou la fin de stdin) demandent un arrêt propre.
 """
 
 import contextlib
@@ -16,63 +16,34 @@ from pathlib import Path
 
 
 TERMINAL_STATES = {"finished", "error"}
-OPTION_KEYS = {"root_dir", "target", "output", "mode", "panel", "duration", "interval", "guests", "comments", "layout"}
+STATES = {"connecting", "recording", "finalizing", "finished", "error", "stopping"}
+OPTION_KEYS = {"root_dir", "target", "output", "duration", "quality"}
 
 
 def sanitize_event(event):
+    """Ne laisse passer que des événements d'affichage neutres."""
     from gui_backend import safe_message
 
-    if not isinstance(event, dict) or event.get("type") not in ("state", "log", "panel"):
+    if not isinstance(event, dict) or event.get("type") not in ("state", "log"):
         return None
-    kind = event["type"]
-    if kind in ("state", "log"):
-        result = {"type": kind, "message": safe_message(event.get("message", ""))}
-        if kind == "state":
-            state = event.get("state")
-            if state not in {"connecting", "recording", "waiting", "finalizing", "finished", "error", "stopping"}:
-                return None
-            result["state"] = state
-            if state == "finalizing" and "progress" in event:
-                value = event["progress"]
-                result["progress"] = (float(value) if isinstance(value, (int, float))
-                    and not isinstance(value, bool) and math.isfinite(value) and 0 <= value <= 1 else None)
-        if isinstance(event.get("path"), str):
-            result["path"] = event["path"]
-        return result
-    timeline = event.get("timeline")
-    if not isinstance(timeline, dict):
-        return None
-    # Explicit public-display fields prevent accidental transmission of raw
-    # HTTP responses, login settings, or signed avatar URLs.
-    profiles = {}
-    raw_profiles = timeline.get("profiles") or {}
-    if not isinstance(raw_profiles, dict):
-        return None
-    for uid, profile in list(raw_profiles.items())[:128]:
-        if isinstance(profile, dict):
-            profiles[str(uid)] = {key: profile[key] for key in ("id", "username", "name", "avatar")
-                                  if isinstance(profile.get(key), str)}
-    clean = {key: timeline[key] for key in ("host_id", "speaking_indicators", "active_speakers")
-             if key in timeline}
-    clean["snapshots"] = [{key: snapshot[key] for key in ("time", "ids", "status", "source", "active_speakers")
-                           if key in snapshot}
-                          for snapshot in timeline.get("snapshots", [])[-128:] if isinstance(snapshot, dict)]
-    clean["profiles"] = profiles
-    for key in ("speaker_mapped_count", "speaker_participant_count"):
-        value = timeline.get(key)
-        if isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 128:
-            clean[key] = value
-    slots = timeline.get("panel_slots")
-    if isinstance(slots, (int, float)) and not isinstance(slots, bool) and 1 <= slots <= 128 and float(slots).is_integer():
-        clean["panel_slots"] = int(slots)
-    comment_count = timeline.get("comment_count")
-    if isinstance(comment_count, int) and not isinstance(comment_count, bool) and comment_count >= 0:
-        clean["comment_count"] = comment_count
-    return {"type": "panel", "timeline": clean, "assets": str(event.get("assets", ""))}
+    result = {"type": event["type"], "message": safe_message(event.get("message", ""))}
+    if event["type"] == "state":
+        state = event.get("state")
+        if state not in STATES:
+            return None
+        result["state"] = state
+        if state == "finalizing" and "progress" in event:
+            value = event["progress"]
+            result["progress"] = (float(value) if isinstance(value, (int, float))
+                                  and not isinstance(value, bool)
+                                  and math.isfinite(value) and 0 <= value <= 1 else None)
+    if isinstance(event.get("path"), str):
+        result["path"] = event["path"]
+    return result
 
 
 def run_worker(stdin, stdout, job_factory=None, poll_interval=0.05):
-    """Run the IPC lifecycle; injectable streams/jobs allow no-network tests."""
+    """Cycle de vie IPC ; flux et fabrique injectables pour les tests hors réseau."""
     if job_factory is None:
         from gui_backend import RecorderJob
         job_factory = RecorderJob
@@ -131,19 +102,21 @@ def run_worker(stdin, stdout, job_factory=None, poll_interval=0.05):
     try:
         line = stdin.readline(32769)
         if not line or len(line) > 32768:
-            raise ValueError("Recording worker received no valid start options.")
+            raise ValueError("Le processus d'enregistrement n'a reçu aucune option.")
         options = json.loads(line)
         if not isinstance(options, dict) or set(options) - OPTION_KEYS:
-            raise ValueError("Recording worker received unsupported start options.")
+            raise ValueError("Le processus d'enregistrement a reçu des options invalides.")
         root = options.pop("root_dir", str(Path(__file__).resolve().parents[1]))
         job = job_factory(root, send)
         job.start(**options)
-        threading.Thread(target=commands, name="Recorder commands", daemon=True).start()
+        threading.Thread(target=commands, name="Commandes enregistrement",
+                         daemon=True).start()
         while job.is_running:
             time.sleep(poll_interval)
         if terminal is None:
             send({"type": "state", "state": "finished" if stopped else "error",
-                  "message": "Stopped. Saved video is ready." if stopped else "Recording worker ended without a result."})
+                  "message": "Arrêté. La vidéo a été sauvegardée." if stopped
+                  else "Le processus d'enregistrement s'est terminé sans résultat."})
     except Exception as exc:
         send({"type": "state", "state": "error", "message": str(exc)})
         request_stop()
@@ -154,8 +127,8 @@ def run_worker(stdin, stdout, job_factory=None, poll_interval=0.05):
 
 def main():
     wire = sys.stdout
-    # Only sanitized JSON uses the original stdout. Console/file handlers from
-    # the legacy logger must not race on one shared rotating log across jobs.
+    # Seul le JSON nettoyé utilise stdout : les journaux concurrents ne doivent
+    # pas se mélanger entre plusieurs processus.
     with contextlib.redirect_stdout(sys.stderr):
         from gui_backend import RecorderJob
         logger = logging.getLogger("logger")

@@ -10,7 +10,7 @@ function show(message, kind) {
 
 button.addEventListener("click", async () => {
   button.disabled = true;
-  show("Preparing your local login file…", "working");
+  show("Préparation du fichier de connexion…", "working");
   let downloadUrl;
   try {
     const cookies = await chrome.cookies.getAll({ url: SITE + "/" });
@@ -23,11 +23,11 @@ button.addEventListener("click", async () => {
     document.body.appendChild(link);
     link.click();
     link.remove();
-    show("Login file downloaded. In the recorder, choose TikTok login → Import cookies and select it.", "success");
+    show("Fichier téléchargé. Dans l'enregistreur, choisissez Connexion TikTok → Importer les cookies.", "success");
   } catch (error) {
     // Never expose browser error details or cookie values in the popup.
-    const noLogin = error instanceof Error && error.message.startsWith("Sign into tiktok.com");
-    show(noLogin ? error.message : "Could not export TikTok login. Reload this extension and try again.", "error");
+    const noLogin = error instanceof Error && error.message.startsWith("Connectez-vous");
+    show(noLogin ? "Connectez-vous d'abord à tiktok.com." : "Export impossible. Rechargez l'extension et réessayez.", "error");
   } finally {
     button.disabled = false;
     // Let Chrome start the download before releasing the local object URL.

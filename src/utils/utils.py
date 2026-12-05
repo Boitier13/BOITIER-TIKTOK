@@ -1,43 +1,14 @@
-import json
-import os
-from pathlib import Path
-
-from utils.enums import Info
-from utils.login_store import load_login_settings
-from app_paths import data_dir
+"""Utilitaires partagés (Termux, système, cookies)."""
 
 
-def banner() -> None:
-    """
-    Prints a banner with the name of the tool and its version number.
-    """
-    print(Info.BANNER, flush=True)
-
-
-def read_cookies():
-    """
-    Loads the config file and returns it.
-    """
-    return load_login_settings(data_dir())
-
-
-def read_telegram_config():
-    """
-    Loads the telegram config file and returns it.
-    """
-    script_dir = os.path.dirname(os.path.abspath(__file__))
-    config_path = os.path.join(script_dir, "..", "telegram.json")
-    with open(config_path, "r") as f:
-        return json.load(f)
+def read_cookies(root_dir):
+    """Retourne la connexion TikTok enregistrée localement."""
+    from utils.login_store import load_login_settings
+    return load_login_settings(root_dir)
 
 
 def is_termux() -> bool:
-    """
-    Checks if the script is running in Termux.
-
-    Returns:
-        bool: True if running in Termux, False otherwise.
-    """
+    """True si l'application tourne dans Termux (sans curl_cffi TLS)."""
     import distro
     import platform
 
@@ -45,24 +16,12 @@ def is_termux() -> bool:
 
 
 def is_windows() -> bool:
-    """
-    Checks if the script is running on Windows.
-
-    Returns:
-        bool: True if running on Windows, False otherwise.
-    """
     import platform
 
     return platform.system().lower() == "windows"
 
 
 def is_linux() -> bool:
-    """
-    Checks if the script is running on Linux.
-
-    Returns:
-        bool: True if running on Linux, False otherwise.
-    """
     import platform
 
     return platform.system().lower() == "linux"

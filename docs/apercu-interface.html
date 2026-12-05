@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BOITIER TIKTOK LIVE — aperçu de l'interface</title>
+<style>
+  /* Palette relevée dans src/glass_ui.py */
+  :root{
+    --bg:#edf0f7; --card:#fafbff; --field:#ffffff; --text:#202b46; --muted:#60708b;
+    --line:#dce2ef; --accent:#5267e8; --green:#147c66; --hover:#e8ecf7;
+    --selected:#e7ecff; --selected-text:#3547a0; --error:#986319;
+    --bar:#e9edf7; --border:#cbd3e2; --surface:#e8ecf7;
+    --badge-bg:#def2eb; --badge-fg:#147c66;
+    --badge-active-bg:#e6eaff; --badge-active-fg:#5267e8;
+    --primary:#5267e8; --primary-hover:#4255ce;
+    --warn:#e7a33a; --warn-hover:#f2b95c;
+  }
+  body.dark{
+    --bg:#101521; --card:#192130; --field:#111a28; --text:#edf2ff; --muted:#a5b3cc;
+    --line:#344159; --accent:#9aabff; --green:#67d6b0; --hover:#2a3650;
+    --selected:#303f67; --selected-text:#edf2ff; --error:#ffc475;
+    --bar:#131c2b; --border:#344159; --surface:#263149;
+    --badge-bg:#18382f; --badge-fg:#67d6b0;
+    --badge-active-bg:#27375a; --badge-active-fg:#9aabff;
+    --primary:#5267e8; --primary-hover:#4255ce;
+    --warn:#a86f14; --warn-hover:#c4862a;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:#c9cfdc; padding:12px; color:var(--text);
+    font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+    display:flex; flex-direction:column; align-items:center; gap:10px;
+    overflow-x:hidden;
+  }
+  .barre{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;
+         font:12px "Segoe UI",system-ui,sans-serif;color:#3d4759}
+  .barre button{border:1px solid #b3bbcd;background:#f4f6fb;color:#2c3346;border-radius:8px;
+         padding:5px 12px;font:600 12px "Segoe UI",system-ui,sans-serif;cursor:pointer}
+  .barre button.on{background:#5267e8;border-color:#5267e8;color:#fff}
+  .note{font:12px "Segoe UI",system-ui,sans-serif;color:#3d4759;text-align:center;
+        line-height:1.5;max-width:900px}
+  .note b{color:#1d2433}
+  /* Fenêtre 1360 × 1000 comme root.geometry() dans gui.py */
+  .cadre{flex:none;overflow:hidden}
+  .window{
+    width:1360px; height:1000px; background:var(--bg); border-radius:6px;
+    box-shadow:0 24px 70px rgba(16,21,33,.35);
+    display:flex; flex-direction:column; overflow:hidden;
+    transform-origin:top left;
+  }
+  .outer{padding:20px 24px; display:flex; flex-direction:column; flex:1; min-height:0}
+
+  /* ---------- En-tête ---------- */
+  header{display:flex; align-items:flex-start; padding-bottom:16px}
+  .titles{flex:1}
+  h1{font-size:28px;font-weight:700;margin:0;letter-spacing:-.02em}
+  .sub{font-size:11px;color:var(--muted);margin-top:2px}
+  .badge{
+    height:34px;min-width:170px;border-radius:16px;display:flex;align-items:center;
+    justify-content:center;font-size:12px;font-weight:700;
+    background:var(--badge-active-bg);color:var(--badge-active-fg);padding:0 14px;
+  }
+  .dot{font-size:22px;line-height:34px;color:#ff4b5a;margin:0 10px 0 10px;
+       animation:pulse 1s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:.45}50%{opacity:1}}
+  .switch{display:flex;align-items:center;gap:10px;font-size:13px;margin-left:18px;
+          cursor:pointer;user-select:none}
+  .track{width:52px;height:28px;border-radius:14px;background:var(--primary);
+         position:relative;border:2px solid #70819f;flex:none;transition:background .15s}
+  .track::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;
+         background:#fff;top:1px;right:1px;transition:right .15s,left .15s}
+  body:not(.dark) .track{background:#7a89a3}
+  body:not(.dark) .track::after{right:auto;left:1px}
+
+  /* ---------- Cartes de statistiques ---------- */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding-bottom:16px}
+  .stat{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 18px}
+  .stat .k{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.06em}
+  .stat .v{font-size:21px;font-weight:700;margin-top:2px}
+
+  /* ---------- Corps ---------- */
+  .body{display:flex;gap:18px;flex:1;min-height:0}
+  .sidebar{width:344px;flex:none;background:var(--card);border:1px solid var(--border);
+           border-radius:18px;display:flex;flex-direction:column;min-height:0}
+  .setup{overflow-y:auto;padding:6px 14px 0;flex:1;scrollbar-width:thin;
+         scrollbar-color:var(--line) transparent}
+  .setup h2{font-size:20px;font-weight:700;margin:12px 0 12px}
+  .field-label{font-size:13px;font-weight:700;margin:0 0 5px}
+  .hint{font-size:11px;color:var(--muted);line-height:1.45;margin:0 0 8px}
+  .entry{height:38px;border-radius:10px;border:1px solid var(--line);background:var(--field);
+         display:flex;align-items:center;padding:0 12px;font-size:13px;color:var(--muted);
+         margin-bottom:10px}
+  .btn{height:36px;border-radius:10px;border:0;width:100%;font-size:12px;font-weight:700;
+       cursor:pointer;background:var(--surface);color:var(--text);padding:0 12px;
+       font-family:inherit;transition:background .12s}
+  .btn:hover{background:var(--hover)}
+  .btn.primary{background:var(--primary);color:#fff}
+  .btn.primary:hover{background:var(--primary-hover)}
+  .btn.warn{background:var(--warn);color:#fff}
+  .btn.warn:hover{background:var(--warn-hover)}
+  .btn.small{height:34px;font-size:12px;font-weight:600}
+  .seg{display:flex;background:var(--line);border-radius:18px;padding:3px;margin-bottom:8px}
+  .seg span{flex:1;text-align:center;font-size:13px;padding:6px 0;border-radius:15px;cursor:pointer}
+  .seg span.on{background:var(--selected);color:var(--selected-text);font-weight:600}
+  .seg span:not(.on):hover{background:var(--hover)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .storage{font-size:11px;color:var(--muted);margin-bottom:6px}
+  .actions-fixed{padding:8px 24px 18px;display:flex;flex-direction:column;gap:8px}
+
+  /* ---------- Onglets ---------- */
+  .tabs{flex:1;background:var(--card);border:1px solid var(--border);border-radius:18px;
+        display:flex;flex-direction:column;min-width:0;min-height:0}
+  .tabbar{background:var(--bar);border-radius:12px;margin:16px 16px 8px;padding:4px;
+          display:flex;gap:8px}
+  .tabbar button{flex:1;height:36px;border-radius:9px;border:0;background:transparent;
+          color:var(--muted);font:700 12px "Segoe UI",system-ui,sans-serif;cursor:pointer}
+  .tabbar button:hover{background:var(--hover)}
+  .tabbar button.on{background:var(--field);color:var(--accent)}
+  .panel{flex:1;padding:0 16px 16px;display:none;flex-direction:column;min-height:0;padding-top:8px}
+  .panel.on{display:flex}
+
+  .tbl-wrap{flex:1;min-height:0;border-radius:10px;overflow:auto}
+  table{width:100%;border-collapse:collapse;background:var(--field);font-size:13px}
+  thead th{position:sticky;top:0;background:var(--card);color:var(--muted);font-size:11px;
+           font-weight:700;text-align:left;padding:10px;border-bottom:1px solid var(--line);
+           white-space:nowrap}
+  thead th::after{content:"  ▲";color:var(--line);font-size:9px;vertical-align:middle}
+  tbody td{padding:0 10px;height:42px;border-bottom:1px solid var(--line);white-space:nowrap}
+  tbody tr:hover{background:var(--hover)}
+  tbody tr.sel{background:var(--selected);color:var(--selected-text);font-weight:600}
+  tbody tr.live td:nth-child(2){color:var(--green);font-weight:700}
+  tbody tr.err td:nth-child(2){color:var(--error);font-weight:700}
+  .rec td:nth-child(3){color:var(--green);font-weight:600}
+  .count{font-size:10px;color:var(--muted);margin:8px 0}
+  .toolbar{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .toolbar h3{font-size:13px;font-weight:700;margin:0;flex:1}
+  .toolbar .btn{width:auto;padding:0 14px}
+  .toolbar .btn:hover{background:var(--hover)}
+  .toolbar .btn.plain{background:var(--surface)}
+  .action-row{display:flex;gap:8px;margin-top:12px}
+  .action-row .btn{width:auto;padding:0 16px}
+  .action-row .grow{flex:1}
+  .log{flex:1;background:var(--field);border-radius:10px;padding:12px;overflow:auto;
+       font:10px/1.55 Consolas,"Cascadia Mono",monospace;color:var(--muted);white-space:pre-wrap}
+
+  /* ---------- Pied de page ---------- */
+  footer{display:flex;align-items:center;padding-top:12px;gap:12px}
+  .notice{font-size:11px;color:var(--muted);flex:1}
+  .ver{font-size:11px;color:var(--muted)}
+  footer .btn{width:auto;padding:0 16px}
+</style>
+</head>
+<body>
+
+<div class="barre">
+  <span>Taille :</span>
+  <button id="fit" class="on" onclick="setZoom('fit')">Ajuster</button>
+  <button onclick="setZoom(1)">100 %</button>
+  <button onclick="setZoom(.75)">75 %</button>
+  <button onclick="setZoom(.55)">55 %</button>
+</div>
+
+<div class="cadre" id="cadre">
+<div class="window" id="fenetre">
+  <div class="outer">
+
+    <header>
+      <div class="titles">
+        <h1>BOITIER TIKTOK LIVE</h1>
+        <div class="sub">Enregistrement des LIVE TikTok</div>
+      </div>
+      <div class="badge">1 enregistrement</div>
+      <div class="dot">●</div>
+      <div class="switch" onclick="document.body.classList.toggle('dark')">
+        <div class="track"></div><span>Thème sombre</span>
+      </div>
+    </header>
+
+    <section class="stats">
+      <div class="stat"><div class="k">ENREGISTREMENTS ACTIFS</div><div class="v">1 actif</div></div>
+      <div class="stat"><div class="k">DURÉE DE LA SESSION</div><div class="v">00:12:47</div></div>
+      <div class="stat"><div class="k">QUALITÉ PAR DÉFAUT</div><div class="v">480p</div></div>
+    </section>
+
+    <div class="body">
+
+      <aside class="sidebar">
+        <div class="setup">
+          <h2>Ajouter un créateur</h2>
+          <div class="hint">Pseudo ou lien LIVE</div>
+          <div class="entry">@pseudo ou lien LIVE</div>
+          <button class="btn" style="margin-bottom:16px">+&nbsp; Ajouter à la liste</button>
+
+          <div class="field-label">Dossier d'enregistrement</div>
+          <div class="hint" style="word-break:break-all">C:\BOITIER-TIKTOK-LIVE\data\recordings</div>
+          <div class="storage">Espace disque · 182.4 Go libres</div>
+          <button class="btn" style="margin-bottom:16px">Ouvrir le dossier</button>
+
+          <div class="field-label">Qualité vidéo</div>
+          <div class="seg">
+            <span>Originale</span><span class="on">480p</span>
+          </div>
+          <div class="hint" style="margin-bottom:16px">
+            480p économise des données ; « Originale » garde la qualité maximale.
+          </div>
+
+          <div class="field-label">Durée maximale</div>
+          <div class="entry">0</div>
+          <div class="hint" style="margin-bottom:16px">
+            En secondes. 0 = jusqu'à la fin du LIVE ou jusqu'à l'arrêt.
+          </div>
+
+          <div class="row2">
+            <button class="btn small">Réglages</button>
+            <button class="btn small">Connexion TikTok</button>
+          </div>
+          <div class="hint" style="padding-bottom:12px">Connexion TikTok : non configurée</div>
+        </div>
+
+        <div class="actions-fixed">
+          <button class="btn primary">Démarrer l'enregistrement</button>
+          <button class="btn warn">Tout arrêter</button>
+        </div>
+      </aside>
+
+      <section class="tabs">
+        <div class="tabbar">
+          <button class="on" onclick="tab(0)">Créateurs</button>
+          <button onclick="tab(1)">Enregistrements</button>
+          <button onclick="tab(2)">Journal</button>
+        </div>
+
+        <!-- Créateurs -->
+        <div class="panel on" id="p0">
+          <div class="hint" style="font-size:13px;margin-bottom:12px">
+            Ajoutez un pseudo ou un lien LIVE, puis vérifiez s'il est en direct.
+          </div>
+          <div class="hint" style="font-size:11px;margin-bottom:4px">Rechercher un créateur</div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <div class="entry" style="flex:1;margin-bottom:0">Rechercher un créateur</div>
+            <div class="switch" style="margin-left:0">
+              <div class="track" style="background:#7a89a3"></div>
+              <span style="font-size:13px">En direct uniquement</span>
+            </div>
+          </div>
+          <div class="count">3 créateur(s) affiché(s) · 2 en direct · 1 en cours</div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>CRÉATEUR</th><th>STATUT LIVE</th><th>ENREGISTREMENT</th><th>DURÉE</th></tr></thead>
+              <tbody>
+                <tr class="sel live"><td>@studio.amine</td><td>EN DIRECT</td><td>Enregistrement</td><td>00:12:47</td></tr>
+                <tr class="live"><td>@bibi.creation</td><td>EN DIRECT</td><td>—</td><td>—</td></tr>
+                <tr><td>@koffi_danse</td><td>Hors ligne</td><td>—</td><td>—</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="action-row">
+            <button class="btn primary">Enregistrer la sélection</button>
+            <button class="btn">Arrêter la sélection</button>
+            <button class="btn">Vérifier si en direct</button>
+            <div class="grow"></div>
+            <button class="btn">Retirer</button>
+          </div>
+        </div>
+
+        <!-- Enregistrements -->
+        <div class="panel" id="p1">
+          <div class="toolbar">
+            <h3>Historique des enregistrements</h3>
+            <button class="btn plain">Actualiser</button>
+            <button class="btn plain">Ouvrir le dossier</button>
+          </div>
+          <div class="hint" style="font-size:11px;margin-bottom:4px">Rechercher un enregistrement</div>
+          <div class="entry">Rechercher un enregistrement</div>
+          <div class="count">5 enregistrement(s) affiché(s) · plus récent d'abord (500 max)</div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>CRÉATEUR</th><th>DATE</th><th>DURÉE</th><th>TAILLE</th><th>QUALITÉ</th><th>ÉTAT</th></tr></thead>
+              <tbody>
+                <tr class="rec sel"><td>@studio.amine</td><td>05/12/2026 20:14</td><td>00:12:47</td><td>164.2 Mo</td><td>480p</td><td>Audio vérifié</td></tr>
+                <tr><td>@bibi.creation</td><td>04/12/2026 19:02</td><td>01:03:18</td><td>812.7 Mo</td><td>480p</td><td>Audio vérifié</td></tr>
+                <tr><td>@koffi_danse</td><td>03/12/2026 22:41</td><td>00:38:05</td><td>1.1 Go</td><td>720p</td><td>Audio vérifié</td></tr>
+                <tr><td>@studio.amine</td><td>02/12/2026 18:30</td><td>00:07:12</td><td>96.4 Mo</td><td>480p</td><td>Audio vérifié</td></tr>
+                <tr><td>@bibi.creation</td><td>01/12/2026 21:15</td><td>00:21:40</td><td>271.9 Mo</td><td>480p</td><td>Audio vérifié</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="action-row">
+            <button class="btn">Lire la vidéo</button>
+            <button class="btn">Ouvrir le dossier</button>
+            <div class="grow"></div>
+            <button class="btn warn">Supprimer</button>
+          </div>
+        </div>
+
+        <!-- Journal -->
+        <div class="panel" id="p2">
+          <div class="log">20:14:02  Enregistrement de @studio.amine · qualité demandée 480p
+20:14:03  Connexion à la salle… flux détecté (854x480)
+20:14:05  Capture vidéo et audio démarrée
+20:26:49  Arrêt demandé · finalisation
+20:26:51  Audio vérifié · piste AAC présente
+20:26:52  Vidéo publiée : BTL_studio.amine_2026.12.05_20-14-02.mp4
+20:26:52  Terminé · 164.2 Mo · 00:12:47</div>
+          <div class="hint" style="margin-top:8px">Journaux techniques complets : dossier data (fichier .log).</div>
+        </div>
+      </section>
+
+    </div>
+
+    <footer>
+      <div class="notice">@studio.amine · Enregistrement en cours · 480p</div>
+      <button class="btn" style="width:120px">Lire le dernier</button>
+      <div class="ver">1.4.0</div>
+    </footer>
+
+  </div>
+</div>
+
+</div>
+
+<p class="note">
+  <b>Aperçu reconstitué</b> à partir de <code>src/glass_ui.py</code> et <code>src/gui.py</code>
+  (mêmes couleurs, textes et proportions). Les onglets et le thème sombre sont cliquables.
+  Ce n'est pas l'application en cours d'exécution : elle nécessite Windows.
+</p>
+
+<script>
+  function tab(i){
+    document.querySelectorAll('.tabbar button').forEach((b,j)=>b.classList.toggle('on',i===j));
+    document.querySelectorAll('.panel').forEach((p,j)=>p.classList.toggle('on',i===j));
+  }
+
+  // La fenêtre fait 1360 px : on la réduit pour qu'elle tienne dans le panneau.
+  var mode = 'fit';
+  function setZoom(value){
+    mode = value;
+    document.querySelectorAll('.barre button').forEach(function (b) {
+      b.classList.toggle('on', b.getAttribute('onclick') === "setZoom('" + value + "')"
+                             || b.getAttribute('onclick') === 'setZoom(' + value + ')');
+    });
+    layout();
+  }
+  function layout(){
+    var fenetre = document.getElementById('fenetre');
+    var cadre = document.getElementById('cadre');
+    var dispo = Math.max(320, document.documentElement.clientWidth - 24);
+    var facteur = mode === 'fit' ? Math.min(1, dispo / 1360) : Number(mode);
+    fenetre.style.transform = 'scale(' + facteur + ')';
+    cadre.style.width = Math.round(1360 * facteur) + 'px';
+    cadre.style.height = Math.round(1000 * facteur) + 'px';
+  }
+  window.addEventListener('resize', layout);
+  window.addEventListener('DOMContentLoaded', layout);
+  layout();
+</script>
+</body>
+</html>

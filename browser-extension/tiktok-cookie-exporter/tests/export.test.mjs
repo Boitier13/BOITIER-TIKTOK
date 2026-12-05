@@ -43,7 +43,7 @@ test("export has the import schema and only the needed cookie metadata", () => {
 });
 
 test("logged-out cookies never produce a login export", () => {
-  assert.throws(() => buildExport([cookie({ name: "ttwid" })]), /Sign into tiktok.com/);
-  assert.throws(() => buildExport([]), /Sign into tiktok.com/);
-  assert.throws(() => buildExport([cookie({ domain: "evil.test" })]), /Sign into tiktok.com/);
+  assert.throws(() => buildExport([cookie({ name: "ttwid" })]), /Connectez-vous à tiktok.com/);
+  assert.throws(() => buildExport([]), /Connectez-vous à tiktok.com/);
+  assert.throws(() => buildExport([cookie({ domain: "evil.test" })]), /Connectez-vous à tiktok.com/);
 });
