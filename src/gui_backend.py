@@ -17,7 +17,7 @@ from utils.recorder_config import RecorderConfig
 from utils.login_store import load_login_settings
 from video_engine import find_ffmpeg, ensure_ffmpeg
 
-QUALITIES = ("original", "480p", "360p")
+QUALITIES = ("original", "480p")
 
 
 def parse_target(target):
@@ -93,7 +93,7 @@ class RecorderJob:
             if duration < 0:
                 raise ValueError("La durée ne peut pas être négative.")
             if quality not in QUALITIES:
-                raise ValueError("Choisissez une qualité : Originale, 480p ou 360p.")
+                raise ValueError("Choisissez une qualité : Originale ou 480p.")
             if not str(output).strip():
                 raise ValueError("Choisissez un dossier pour les enregistrements.")
             folder = Path(output).expanduser().resolve()

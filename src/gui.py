@@ -31,9 +31,9 @@ ROOT_DIR = data_dir()
 BG, CARD, FIELD, TEXT, MUTED, LINE, PINK, TEAL = (
     palette()[key] for key in ("BG", "CARD", "FIELD", "TEXT", "MUTED", "LINE", "ACCENT", "GREEN"))
 
-QUALITY_LABELS = {"Originale": "original", "480p": "480p", "360p": "360p"}
+QUALITY_LABELS = {"Originale": "original", "480p": "480p"}
 QUALITY_NAMES = {value: key for key, value in QUALITY_LABELS.items()}
-QUALITY_TEXT = {"original": "Originale", "480p": "480p", "360p": "360p"}
+QUALITY_TEXT = {"original": "Originale", "480p": "480p"}
 
 
 class RecorderApp:
@@ -737,7 +737,7 @@ class RecorderApp:
 
         Button(box, text="Choisir un dossier", command=browse).pack(anchor="e", pady=(0, 20))
         ttk.Label(box, text="Qualité vidéo", font=("Segoe UI", 12, "bold")).pack(anchor="w")
-        ChoicePills(box, values=["Originale", "480p", "360p"], variable=quality,
+        ChoicePills(box, values=["Originale", "480p"], variable=quality,
                     height=36, font=("Segoe UI", 12)).pack(fill="x", pady=(8, 5))
         ttk.Label(box, text="La qualité 480p réduit fortement les données utilisées et l'espace disque.\n"
                             "Si une qualité n'est pas disponible, la qualité inférieure est utilisée.",

@@ -6,8 +6,8 @@ pour les versions exactes des outils de build, ou le projet avec son extra `dev`
 
 Lancez `python -m pytest -q` avant toute soumission. FFmpeg et ffprobe doivent
 être dans le PATH pour les tests vidéo. Les tests Tk nécessitent un bureau Windows
-disponible. Certains tests sont volontairement ignorés quand les prérequis
-manquent : lisez le résumé et ne prétendez jamais que les tests ignorés sont passés.
+disponible. Ailleurs, ils sont ignorés automatiquement par `tests/conftest.py` :
+lisez le résumé et ne prétendez jamais que les tests ignorés sont passés.
 
 Lancez `python tools/build_release.py` pour l'empaquetage portable. Dans un
 environnement de build isolé, `tools/lock_dependencies.py` régénère les verrous de

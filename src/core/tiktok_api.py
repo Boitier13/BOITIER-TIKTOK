@@ -16,16 +16,17 @@ from utils.custom_exceptions import UserLiveError, BoitierError, LiveNotFound
 
 # Hauteur approximative (côté court) de chaque clé de qualité TikTok.
 # Utilisée uniquement lorsque TikTok n'envoie pas la résolution exacte.
+# TikTok ne sert pas de variante 360p fiable : les clés basses valent ~480p.
 QUALITY_HINTS = {
     "origin": 1080, "origion": 1080, "or4": 1080,
     "uhd": 720, "full_hd1": 720,
     "hd": 540, "hd1": 540,
     "sd": 480, "sd2": 480,
-    "ld": 360, "sd1": 360,
+    "ld": 480, "sd1": 480,
 }
 
 # Seuil de sécurité : une requête qui bloque plus longtemps est abandonnée.
-QUALITIES = ("original", "480p", "360p")
+QUALITIES = ("original", "480p")
 
 
 def _short_side(resolution) -> int | None:
@@ -291,7 +292,7 @@ class TikTokAPI:
         if target == "original":
             ordered = list(streams)
         else:
-            wanted = 480 if target == "480p" else 360
+            wanted = 480
             known = [item for item in streams if item["height"]]
             fitting = [item for item in known if item["height"] <= wanted]
             if fitting:
@@ -305,7 +306,7 @@ class TikTokAPI:
             logger.info("Qualité demandée %s : %s (%s)", target, best["key"],
                         f"{best['height']}p" if best["height"] else "résolution inconnue")
         # Les variantes connues les plus proches de la cible passent avant.
-        reference = None if target == "original" else (480 if target == "480p" else 360)
+        reference = None if target == "original" else 480
 
         def distance(indexed):
             index, item = indexed

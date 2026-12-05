@@ -121,9 +121,9 @@ def test_failed_start_is_reported_and_releases_the_slot(tmp_path):
 
 def test_duration_and_quality_reach_the_worker(tmp_path):
     multi, jobs, _ = manager(tmp_path)
-    multi.start("alice", tmp_path, duration=90, quality="360p")
+    multi.start("alice", tmp_path, duration=90, quality="480p")
     assert jobs[0].options["duration"] == 90
-    assert jobs[0].options["quality"] == "360p"
+    assert jobs[0].options["quality"] == "480p"
 
 
 @pytest.mark.parametrize("bad", [-1, "abc", None])

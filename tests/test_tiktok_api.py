@@ -6,7 +6,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from core.tiktok_api import TikTokAPI, _sdk_resolution, _short_side  # noqa: E402
+from core.tiktok_api import (QUALITIES, TikTokAPI, _sdk_resolution,  # noqa: E402
+                            _short_side)
 from utils.custom_exceptions import UserLiveError  # noqa: E402
 
 
@@ -147,7 +148,8 @@ def test_480p_picks_the_highest_variant_at_or_below_480():
     assert urls[0] == "https://cdn/sd.flv"
 
 
-def test_360p_prefers_the_lowest_variant():
+def test_360p_is_no_longer_offered_and_falls_back_to_480p():
+    """Le 360p a été retiré : une valeur héritée ne casse rien et vise 480p."""
     api = build_api(stream_room({
         "live_core_sdk_data": {"pull_data": {
             "stream_data": '{"data": {"origin": {"main": {"flv": "https://cdn/origin.flv"},'
@@ -156,18 +158,20 @@ def test_360p_prefers_the_lowest_variant():
                            ' "sdk_params": "{\\"resolution\\":\\"360x640\\"}"}}}',
             "options": {"qualities": []}}},
     }))
+    assert "360p" not in QUALITIES
     urls = api.get_live_url_candidates("123", user="creator", quality="360p")
     assert urls[0] == "https://cdn/ld.flv"
 
 
-def test_360p_falls_back_to_the_lowest_available_when_absent():
+def test_only_light_and_original_qualities_are_announced():
+    assert QUALITIES == ("original", "480p")
     api = build_api(stream_room({
         "flv_pull_url": {"HD1": "https://cdn/hd.flv", "SD2": "https://cdn/sd2.flv"},
         "flv_pull_url_params": {"HD1": '{"resolution":"540x960"}',
                                 "SD2": '{"resolution":"480x853"}'},
     }))
     urls = api.get_live_url_candidates("123", user="creator", quality="360p")
-    assert urls[0] == "https://cdn/sd2.flv"  # aucune 360p : la plus basse disponible
+    assert urls[0] == "https://cdn/sd2.flv"
 
 
 def test_unknown_target_quality_defaults_to_480p():

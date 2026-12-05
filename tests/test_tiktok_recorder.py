@@ -119,7 +119,7 @@ def test_default_quality_is_480p():
 
 
 def test_quality_is_passed_to_the_api():
-    recorder = TikTokRecorder(RecorderConfig(user="alice", output=".", quality="360p",
+    recorder = TikTokRecorder(RecorderConfig(user="alice", output=".", quality="480p",
                                              ffmpeg_path="ffmpeg"))
     captured = {}
     recorder.tiktok = SimpleNamespace(
@@ -128,7 +128,7 @@ def test_quality_is_passed_to_the_api():
     )
     with pytest.raises(Exception):
         recorder.start_recording("alice", "123")
-    assert captured == {"room": "123", "quality": "360p"}
+    assert captured == {"room": "123", "quality": "480p"}
 
 
 def test_missing_audio_fails_explicitly_and_keeps_the_workspace(tmp_path, monkeypatch):

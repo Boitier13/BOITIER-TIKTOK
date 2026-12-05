@@ -1,3 +1,9 @@
+> **Document historique — version 1.3.0.** Le logiciel s'appelle désormais
+> BOITIER TIKTOK LIVE ; voir [release-1.4.0.md](release-1.4.0.md) pour la version
+> actuelle. Ce texte décrit le logiciel tel qu'il était livré à l'époque : plusieurs
+> fonctions citées ci-dessous (mode automatique, invités, commentaires, panneaux)
+> ont depuis été retirées.
+
 ## What changed
 
 - Click creator-table headings to sort by creator name, LIVE status, recording state, elapsed time or last check; click again to reverse. Sorting stays applied as status updates arrive.

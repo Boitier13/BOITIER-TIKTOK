@@ -6,7 +6,10 @@ import time
 from pathlib import Path
 
 import pytest
-import tkinter as tk
+
+# Ces tests pilotent une vraie fenêtre : sans Tk (Linux d'intégration continue,
+# environnement sans bureau), on les ignore au lieu de casser la collecte.
+tk = pytest.importorskip("tkinter", reason="Tkinter indisponible sur ce système")
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import gui
@@ -95,14 +98,12 @@ def test_removed_features_are_absent(app):
                       "guest_text", "creator_filter", "layout_switch"):
         assert not hasattr(app, attribute), f"{attribute} doit avoir été supprimé"
     assert not any("All" in str(w.cget("values")) for w in [app.quality_switch])
+    assert "360p" not in str(app.quality_switch.cget("values"))
 
 
 def test_default_quality_is_480p_and_switch_updates_it(app):
     assert app.quality.get() == "480p"
-    app.quality_display.set("360p")
-    app._set_quality("360p")
-    assert app.quality.get() == "360p"
-    assert app.quality_text.get() == "360p"
+    assert list(app.quality_switch.cget("values")) == ["Originale", "480p"]
     app._set_quality("Originale")
     assert app.quality.get() == "original"
 
@@ -121,13 +122,13 @@ def test_new_session_controls_remain_available_during_other_recordings(app):
 
 
 def test_session_quality_is_captured_per_session(app):
-    app.quality_display.set("360p")
-    app._set_quality("360p")
+    app.quality_display.set("480p")
+    app._set_quality("480p")
     app._start_creator("alice")
     app.quality_display.set("Originale")
     app._set_quality("Originale")
     app._start_creator("bob")
-    assert [o["quality"] for o in app.manager.options] == ["360p", "original"]
+    assert [o["quality"] for o in app.manager.options] == ["480p", "original"]
 
 
 def test_record_selected_starts_every_selected_creator(app):
@@ -304,10 +305,10 @@ def test_dark_mode_saves_preference_and_keeps_output_settings(app, gui_root):
 
 
 def test_settings_persist_quality_and_folder(app):
-    app._set_quality("360p")
+    app._set_quality("Originale")
     app._save_settings()
     saved = json.loads(app.settings_path.read_text())
-    assert saved["quality"] == "360p"
+    assert saved["quality"] == "original"
     assert saved["output"] == app.output.get()
 
 

@@ -1,3 +1,9 @@
+> **Document historique — version 1.2.0.** Le logiciel s'appelle désormais
+> BOITIER TIKTOK LIVE ; voir [release-1.4.0.md](release-1.4.0.md) pour la version
+> actuelle. Ce texte décrit le logiciel tel qu'il était livré à l'époque : plusieurs
+> fonctions citées ci-dessous (mode automatique, invités, commentaires, panneaux)
+> ont depuis été retirées.
+
 ## What changed
 
 - Fixed flickering controls by avoiding redundant status-loop redraws and variable writes.

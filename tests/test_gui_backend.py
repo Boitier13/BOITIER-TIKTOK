@@ -88,7 +88,7 @@ def test_stop_does_not_interrupt_finalization(tmp_path, monkeypatch, ffmpeg_avai
     job._thread.join(1)
 
 
-@pytest.mark.parametrize("quality", ["original", "480p", "360p"])
+@pytest.mark.parametrize("quality", ["original", "480p"])
 def test_valid_qualities_are_accepted(tmp_path, monkeypatch, ffmpeg_available, quality):
     seen = {}
 
@@ -107,10 +107,11 @@ def test_valid_qualities_are_accepted(tmp_path, monkeypatch, ffmpeg_available, q
     assert seen["quality"] == quality
 
 
-def test_invalid_quality_is_rejected(tmp_path, monkeypatch, ffmpeg_available):
+@pytest.mark.parametrize("quality", ["8k", "360p"])
+def test_invalid_quality_is_rejected(tmp_path, monkeypatch, ffmpeg_available, quality):
     job = RecorderJob(tmp_path, lambda event: None)
     with pytest.raises(ValueError, match="qualité"):
-        job.start("alice", tmp_path, quality="8k")
+        job.start("alice", tmp_path, quality=quality)
 
 
 def test_duration_zero_means_no_limit(tmp_path, monkeypatch, ffmpeg_available):

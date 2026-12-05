@@ -247,7 +247,7 @@ def build_shell(app):
     put(Button(setup, text="Ouvrir le dossier", command=app._open_folder), (0, 16))
 
     put(label(setup, "Qualité vidéo", bold=True), (2, 5))
-    app.quality_switch = put(ChoicePills(setup, values=["Originale", "480p", "360p"],
+    app.quality_switch = put(ChoicePills(setup, values=["Originale", "480p"],
         variable=app.quality_display, height=36,
         font=("Segoe UI", 12), command=app._set_quality))
     put(label(setup, "480p économise des données ; « Originale » garde la qualité maximale.",

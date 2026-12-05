@@ -19,11 +19,8 @@ jobs:
           python -m pip install pytest==9.2.0
       - name: Byte-compile every module
         run: python -m compileall -q src tests tools packaging
-      - name: Tests without a graphical session
-        run: >-
-          python -m pytest -q
-          --ignore=tests/test_gui.py
-          --ignore=tests/test_high_dpi_ui.py
+      - name: Tests (les tests d'interface se sautent d'eux-mêmes sans Tk)
+        run: python -m pytest -q
 
   windows:
     runs-on: windows-latest

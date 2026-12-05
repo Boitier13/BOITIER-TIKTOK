@@ -10,6 +10,8 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = "1.4.0"
 SOURCE_FOLDERS = ("src", "tests", "tools", "packaging", "assets", "browser-extension", "docs", "THIRD-PARTY-LICENSES", ".github")
+# Fichiers de développement : présents dans le dépôt, hors archives livrées.
+SOURCE_EXCLUDED = ("apercu-interface.html",)
 ROOT_FILES = ("README.md", "LICENSE", "SECURITY.md", "PRIVACY.md", "CONTRIBUTING.md", "CHANGELOG.md",
               "THIRD-PARTY-NOTICES.md", "DEPENDENCIES.json", "pyproject.toml", "requirements-lock.txt",
               "requirements-build.txt", ".gitignore", "Start.pyw", "Run from source.cmd")
@@ -25,8 +27,11 @@ def source_files():
         if not folder.exists():
             continue
         for path in sorted(folder.rglob("*")):
-            if path.is_file() and "__pycache__" not in path.parts and path.suffix not in (".pyc", ".log"):
-                yield path
+            if not path.is_file() or "__pycache__" in path.parts:
+                continue
+            if path.suffix in (".pyc", ".log") or path.name in SOURCE_EXCLUDED:
+                continue
+            yield path
 
 
 def main():

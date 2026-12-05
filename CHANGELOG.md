@@ -12,9 +12,10 @@ Updated automatically from published GitHub release notes, newest first.
   ZIP, worker (`recorder-worker.exe`), documentation et extension Chrome.
 - Interface entièrement en français, simplifiée à trois onglets (Créateurs,
   Enregistrements, Journal) et recentrée sur la vidéo et l'audio.
-- Ajout du choix de qualité : **480p par défaut**, 360p pour économiser, ou
-  Originale. Si la qualité demandée est indisponible, la qualité inférieure
-  disponible est utilisée et la résolution réelle est affichée.
+- Choix de qualité limité à **480p (par défaut)** et **Originale** : TikTok ne
+  sert pas de palier 360p fiable, l'option a donc été écartée. Si le 480p est
+  indisponible, la variante inférieure est utilisée et la résolution réelle est
+  affichée.
 - Historique enrichi : pseudo, date, durée, taille, qualité et état du fichier,
   avec lecture, ouverture du dossier et suppression depuis l'interface.
 - Vérification de la présence de la piste audio à la fin de chaque enregistrement.

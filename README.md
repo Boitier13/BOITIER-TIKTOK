@@ -37,10 +37,10 @@ l'aperçu du ZIP.
   que la piste audio est bien présente.
 - **Enregistrements simultanés sans plafond logiciel** : chaque créateur utilise
   son propre processus indépendant. Un incident sur l'un n'interrompt pas les autres.
-- **Qualité au choix** : **480p par défaut** (économie de données), **360p**
-  (économie maximale) ou **Originale** (qualité maximale). Si la qualité demandée
-  n'est pas diffusée par TikTok, l'application prend automatiquement la qualité
-  inférieure disponible et affiche la résolution réellement obtenue.
+- **Qualité au choix** : **480p par défaut** (économie de données) ou
+  **Originale** (qualité maximale). Si le 480p n'est pas diffusé par TikTok,
+  l'application prend automatiquement la qualité inférieure disponible et
+  affiche la résolution réellement obtenue.
 - **Historique complet** : pseudo, date, durée, taille, qualité (résolution) et
   état du fichier. Vous pouvez **lire**, **ouvrir le dossier** ou **supprimer**
   un enregistrement.
@@ -55,8 +55,12 @@ l'aperçu du ZIP.
 | Réglage | Usage | Remarque |
 | --- | --- | --- |
 | **480p** (défaut) | Recommandé : bon compromis | Réduit fortement les données et l'espace disque |
-| **360p** | Économie maximale | Uniquement si le créateur diffuse cette qualité ; sinon qualité inférieure disponible |
 | **Originale** | Qualité maximale | Réseau et disque plus sollicités |
+
+TikTok ne propose pas de palier 360p fiable : selon les LIVE, la variante la plus
+basse vaut déjà 480p. Proposer « 360p » aurait donc promis une résolution que
+TikTok ne sert pas ; l'option a été retirée. Choisissez **480p** pour limiter les
+données ou **Originale** si votre connexion et votre disque le permettent.
 
 L'application **télécharge directement** la variante choisie : aucun réencodage
 n'est effectué, la conversion finale ne fait que copier l'audio et la vidéo dans
@@ -105,9 +109,9 @@ dossier séparé, fermez l'ancienne après sauvegarde, puis copiez votre dossier
 
 ## Limites et dépannage
 
-- **Qualité 360p indisponible** : TikTok ne diffuse pas toujours de 360p.
-  L'application prend alors la qualité la plus basse disponible et indique la
-  résolution réellement enregistrée.
+- **Qualité 480p indisponible** : TikTok ne diffuse pas toujours de 480p.
+  L'application prend alors la variante la plus proche et indique la résolution
+  réellement enregistrée dans l'historique.
 - **Connexion requise / accès refusé** : vérifiez l'accès dans le navigateur,
   puis importez un nouvel export. Ne partagez pas le fichier de cookies. Un VPN,
   un proxy, une restriction régionale ou une limite TikTok peuvent aussi bloquer.
@@ -159,6 +163,9 @@ py -3.13 -m venv .venv
 
 La compilation produit le ZIP Windows et le ZIP source dans `release-artifacts`.
 Compilez sous Windows x64 ; PyInstaller ne fait pas de compilation croisée.
+Les tests d'interface (`tests/test_gui.py`, `tests/test_high_dpi_ui.py`) exigent
+un bureau Windows : ailleurs, ils sont ignorés automatiquement et le reste de la
+suite s'exécute normalement.
 La spécification de packaging, les dépendances épinglées et les tests sont
 publics. Voir [Contributing](CONTRIBUTING.md).
 
