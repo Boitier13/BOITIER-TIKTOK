@@ -411,3 +411,62 @@ def test_settings_without_folder_fall_back_to_the_videos_folder(app):
         assert fresh.output.get() == str(default_recordings_dir())
     finally:
         fresh.checker.stop()
+
+
+def test_right_click_on_a_creator_stops_only_that_one(app):
+    """Le clic droit doit cibler une ligne sans arrêter les autres captures."""
+    app._start_creator("alice")
+    app._start_creator("bob")
+    app._start_creator("carol")
+    app.manager.jobs["alice"]["state"] = "recording"
+    app.manager.jobs["bob"]["state"] = "recording"
+    app.manager.jobs["carol"]["state"] = "recording"
+
+    app._stop_one("bob")
+
+    assert app.manager.stopped == ["bob"]
+    assert app.manager.jobs["alice"]["state"] == "recording"
+    assert app.manager.jobs["carol"]["state"] == "recording"
+
+
+def test_stopping_an_idle_creator_explains_instead_of_failing(app):
+    app.history.add("alice")
+    app._stop_one("alice")
+    assert app.manager.stopped == []
+    assert "pas en cours" in app.notice.get()
+
+
+def test_creator_menu_offers_stop_for_a_running_session(app):
+    app._start_creator("alice")
+    app.manager.jobs["alice"]["state"] = "recording"
+    menus = []
+
+    class FakeMenu:
+        def __init__(self, *a, **k):
+            self.entries = []
+            menus.append(self)
+
+        def add_command(self, label=None, command=None, state=None, **k):
+            self.entries.append((label, state))
+
+        def add_separator(self):
+            pass
+
+        def tk_popup(self, *a):
+            pass
+
+        def grab_release(self):
+            pass
+
+    monkeypatch = pytest.MonkeyPatch()
+    monkeypatch.setattr(gui.tk, "Menu", FakeMenu)
+    try:
+        app._creator_menu(type("E", (), {"x": 0, "y": 0, "x_root": 0,
+                                         "y_root": 0})())
+    finally:
+        monkeypatch.undo()
+
+    assert menus, "un menu doit être construit"
+    labels = {label: state for label, state in menus[0].entries}
+    assert any("Arrêter l'enregistrement de @alice" in k for k in labels)
+    assert labels["Arrêter l'enregistrement de @alice"] == "normal"
