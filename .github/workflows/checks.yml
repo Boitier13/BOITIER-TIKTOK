@@ -17,10 +17,24 @@ jobs:
         run: |
           python -m pip install -r requirements-lock.txt
           python -m pip install pytest==9.2.0
+          python -m pip list
       - name: Byte-compile every module
         run: python -m compileall -q src tests tools packaging
+      - name: Version Python
+        run: python -VV
       - name: Tests (les tests d'interface se sautent d'eux-mêmes sans Tk)
-        run: python -m pytest -q -rf --tb=long
+        id: tests
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m pytest -q -rf --tb=line 2>&1 | tee pytest-report.txt
+      - name: Publier l'échec en annotation
+        if: steps.tests.outcome == 'failure'
+        shell: bash
+        run: |
+          echo "::error title=Rapport pytest::$(tail -c 3500 pytest-report.txt | tr '\n' ' ' | sed 's/%/%25/g')"
+          exit 1
 
   windows:
     runs-on: windows-latest
