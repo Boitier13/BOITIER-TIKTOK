@@ -742,7 +742,7 @@ class RecorderApp:
         ttk.Label(box, text="La qualité 480p réduit fortement les données utilisées et l'espace disque.\n"
                             "Si une qualité n'est pas disponible, la qualité inférieure est utilisée.",
                   style="Muted.TLabel", justify="left").pack(anchor="w", pady=(0, 18))
-        ttk.Label(box, text="Nombre maximal d'enregistrements simultanés",
+        ttk.Label(box, text="Enregistrements simultanés",
                   font=("Segoe UI", 12, "bold")).pack(anchor="w")
         ttk.Label(box, text="Aucune limite n'est imposée par le logiciel : chaque créateur enregistré\n"
                             "utilise son propre processus indépendant.",
