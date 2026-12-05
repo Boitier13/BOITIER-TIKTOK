@@ -6,83 +6,92 @@ Updated automatically from published GitHub release notes, newest first.
 
 ## 1.4.0 — 2026-12-05
 
-**BOITIER TIKTOK LIVE (BTL)** remplace « TikTok Live Recorder ».
+[Release notes and downloads](https://github.com/Boitier13/BOITIER-TIKTOK/releases/tag/v1.4.0)
 
-- Nouveau nom du produit partout : fenêtre, EXE (`BOITIER TIKTOK LIVE.exe`),
-  ZIP, worker (`recorder-worker.exe`), documentation et extension Chrome.
-- Interface entièrement en français, simplifiée à trois onglets (Créateurs,
-  Enregistrements, Journal) et recentrée sur la vidéo et l'audio.
-- Choix de qualité limité à **480p (par défaut)** et **Originale** : TikTok ne
-  sert pas de palier 360p fiable, l'option a donc été écartée. Si le 480p est
-  indisponible, la variante inférieure est utilisée et la résolution réelle est
-  affichée.
-- Historique enrichi : pseudo, date, durée, taille, qualité et état du fichier,
-  avec lecture, ouverture du dossier et suppression depuis l'interface.
-- Vérification de la présence de la piste audio à la fin de chaque enregistrement.
-- Suppression du plafond de simultanéité logiciel : un processus indépendant par
-  créateur, arrêt individuel.
-- Suppression du mode automatique, de la surveillance LIVE permanente, des
-  commentaires, des invités, des intervenants, des panneaux, des clips séparés et
-  des réglages associés.
-- Le statut LIVE est désormais vérifié à la demande (« Vérifier si en direct »)
-  ou à l'ajout d'un créateur, sans tâche de fond.
-- Retrait des dépendances devenues inutiles : `TikTokLive`, `TikTokLiveProto`,
-  `Pillow` et leurs dépendances ; notices tierces régénérées.
-- Retrait de l'héritage CLI non utilisé (mode followers, Telegram, arguments).
-- Journaux techniques conservés dans le dossier `data` pour le diagnostic.
+### BOITIER TIKTOK LIVE 1.4.0
 
-## 1.3.0 — 2026-11-23
+#### Nouveau nom
 
-[Release notes and downloads](https://github.com/AckwellFoley/TikTok-Live-Recorder/releases/tag/v1.3.0)
+Le logiciel s'appelle désormais **BOITIER TIKTOK LIVE (BTL)**. Il n'est plus
+« TikTok Live Recorder », et plus rien ne porte l'ancien nom : ni l'archive, ni
+l'exécutable, ni la fenêtre, ni la documentation.
 
-- Click creator-table headings to sort by creator name, LIVE status, recording state, elapsed time or last check; click again to reverse. Sorting stays applied as status updates arrive.
-- Added a Show online only pill switch alongside creator search and All/LIVE/Active filters. Filtering changes only the view and never changes saved creators or Automatic watches.
-- Added recording-library search, saved timestamps and a scrollbar. The library shows up to 500 completed MP4s and preserves selection during refresh. Enter plays the selected recording; Play latest ignores search filters.
-- Made Separate clips the default for fresh settings while preserving existing saved output choices. Each separate recording saves its selected Feed, Guests and Comments clips in its own TK_creator_date-time folder. Combined mode remains one file.
-- The library recognizes both older flat recordings and new session folders and keeps unfinished/recovery captures hidden.
-- Added visible save-folder/free-space information. Disk checks run in the background; low space is highlighted without interrupting capture.
-- Clarified the Automatic action as Watch all creators, including safely rearming saved creators after Stop all.
-- Unified the rounded style of mode, layout and filter choices and identified the build version in the footer.
-- This live release intentionally excludes creator statistics, statistics history, CSV statistics exports and background guest observers for unrecorded creators. Guest panels in actual recordings remain available as before.
+- `BOITIER TIKTOK LIVE.exe` — l'application
+- `recorder-worker.exe` — le processus d'enregistrement isolé, un par créateur
+- `BOITIER-TIKTOK-LIVE-1.4.0-Windows-x64.zip` — l'archive portable
+- `COMMENCEZ ICI.txt` — le mode d'emploi court
 
-## 1.2.0 — 2026-11-17
+#### Installation
 
-[Release notes and downloads](https://github.com/AckwellFoley/TikTok-Live-Recorder/releases/tag/v1.2.0)
+1. Téléchargez `BOITIER-TIKTOK-LIVE-1.4.0-Windows-x64.zip`.
+2. Extrayez le dossier complet et gardez-le tel quel.
+3. Ouvrez `BOITIER TIKTOK LIVE.exe`. Aucune installation de Python n'est requise.
 
-- Fixed flickering controls by avoiding redundant status-loop redraws and variable writes.
-- Added persistent light and dark themes with matching tables, dialogs, scrollbars and rounded button backgrounds.
-- Replaced binary checkboxes with consistent pill switches. Added visible borders and inset thumbs so light-mode controls stay distinct in both positions, including disabled Feed.
-- Simplified the title to TikTok Live Recorder and renamed the setup section Add creators.
-- Removed the unused Guests preview tab; the main tabs are Creators, Recordings and Activity Log. Guest recording and speaker highlights remain available independently of comments.
-- Default simultaneous recordings is now two. Existing saved limits are preserved.
-- Selecting Automatic watches the full saved creator list, immediately records currently LIVE creators and arms newly added creators. Extra recordings queue at the chosen limit. Switching back to Manual disarms automatic watches without stopping current captures.
-- Added a pulsing red dot while captures are actively recording.
-- Added a prominent saving banner with the current creator, preparation/encoding/finishing stages, measured per-stage percentage and an animated indicator for unmeasured work. Progress also appears in the creator table without flooding Activity Log.
-- Closing waits safely for saving. If saving fails, the app stays open with the recovery error instead of silently closing.
-- Avoided a redundant full-feed copy where hard links are supported, with a copy fallback elsewhere. Panel composition still requires encoding time.
-- Stabilized GUI test fixtures and checked native Windows DPI scaling.
+Au premier enregistrement, l'application télécharge et vérifie FFmpeg, environ
+110 Mo. Attendez la fin de la **Sauvegarde** avant de fermer la fenêtre.
 
-## 1.1.0 — 2026-11-16
+L'exécutable n'est pas signé et aucune certification antivirus n'est revendiquée.
+Vérifiez l'empreinte du ZIP avec le `SHA256SUMS.txt` joint à la release.
 
-[Release notes and downloads](https://github.com/AckwellFoley/TikTok-Live-Recorder/releases/tag/v1.1.0)
+#### Ce qui change
 
-- Pearl glass-style interface with rounded controls and equal-height tabs.
-- Native Windows DPI scaling for sharp text and controls on 4K displays. This does not change video resolution.
-- Feed always included; independent **Guests + speaker highlights** and **Comments** checkboxes.
-- **Combined video** saves one selected composition. **Separate clips** saves only the selected sections; audio stays in the feed clip. No redundant clean-feed copy in combined mode.
-- **Manual / Automatic** switch, with Manual as the default and a warning that unattended recordings use disk space.
-- Start and Stop stay visible beneath scrollable settings.
-- Failed export preserves the capture and panel metadata in the indicated recovery folder.
+##### Interface plus simple et entièrement française
 
-## 1.0.0 — 2026-11-15
+Trois onglets seulement : **Créateurs**, **Enregistrements**, **Journal**. Toute
+l'interface, y compris les messages d'erreur et les dialogues, est en français.
+Un thème sombre est disponible et mémorisé.
 
-[Release notes and downloads](https://github.com/AckwellFoley/TikTok-Live-Recorder/releases/tag/v1.0.0)
+##### Qualité
 
-- Original LIVE feed plus separate comment and guest-grid panels
-- Stable guest slots and best-effort speaker highlights
-- Creator monitoring, independent recording workers and a concurrency queue
-- TikTok-only Chrome login exporter; no maintainer login or private data
-- Human-readable application source and third-party license notices
+- **480p par défaut**, ou **Originale** si vous préférez la qualité maximale.
+- Le 360p n'est **pas** proposé : les recherches sur les paliers TikTok montrent
+  qu'aucune variante 360p fiable n'est diffusée, la plus basse valant déjà 480p.
+  Proposer ce réglage aurait promis une résolution que le service ne fournit pas.
+- Si le 480p est indisponible pour un LIVE, l'application prend la variante
+  inférieure disponible et affiche la résolution réellement obtenue.
+
+##### Enregistrements
+
+- **Vidéo et audio obligatoires** : la présence de la piste audio est vérifiée à
+  la fin de chaque enregistrement ; un fichier sans son est signalé en erreur.
+- **Aucune limite logicielle de simultanéité** : chaque créateur exécute son
+  propre processus, un incident n'interrompt pas les autres captures.
+- **Arrêt individuel** possible, sans toucher aux autres enregistrements.
+- Enregistrement direct du flux, sans réencodage : la conversion finale ne
+  recopie que l'audio et la vidéo dans un conteneur MP4.
+
+##### Historique
+
+Pseudo, date, durée, taille, résolution réelle et état du fichier. Vous pouvez
+**lire** une vidéo, **ouvrir son dossier** ou la **supprimer** depuis l'interface.
+
+##### Ce qui a été retiré
+
+Le mode automatique, la surveillance LIVE permanente, les commentaires, les
+invités, les intervenants, la vidéo combinée, les clips séparés par panneau et
+tous les réglages associés. Le statut LIVE est désormais vérifié à la demande,
+par le bouton **Vérifier si en direct**, ou à l'ajout d'un créateur : plus aucune
+tâche de fond ne scrute votre liste.
+
+La liste des créateurs est conservée, sans surveillance automatique.
+
+##### Application plus légère
+
+Retrait des dépendances `TikTokLive`, `TikTokLiveProto`, `Pillow` et de leurs
+dépendances transitives : l'archive est plus petite et le démarrage plus rapide.
+Les journaux techniques de diagnostic sont conservés dans le dossier `data`.
+
+#### Reprise des données précédentes
+
+Vous pouvez copier l'ancien dossier `data` dans le nouveau dossier de
+l'application. Les vidéos déjà enregistrées restent visibles dans l'historique,
+même si les fichiers les plus anciens n'ont pas toutes les métadonnées
+détaillées ; elles restent lisibles, déplaçables et supprimables.
+
+L'ancienne liste de créateurs est conservée.
+
+Ne partagez jamais le dossier `data` ni les cookies exportés : ils contiennent
+votre connexion TikTok en clair.
 
 <!-- END AUTOMATED RELEASE NOTES -->
 
