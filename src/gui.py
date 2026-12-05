@@ -633,6 +633,7 @@ class RecorderApp:
         if not saving and not (self.closing and self.manager.is_running):
             self.saving_bar.stop()
             self.saving_bar_mode = None
+            self._saving_fraction = None
             self.saving_panel.pack_forget()
             return
         if not self.saving_panel.winfo_manager():
@@ -642,11 +643,13 @@ class RecorderApp:
         if fraction is not None:
             # Une jauge ne recule jamais : une valeur inférieure à l'affichée est
             # ignorée (rapports FFmpeg arrivés dans le désordre, par exemple).
-            fraction = max(fraction, getattr(self, "_saving_fraction", 0.0))
-            fraction = min(1.0, fraction)
+            # ``or 0.0`` : après une étape sans mesure, _saving_fraction vaut
+            # None et ne peut pas être comparé à un nombre.
+            previous = getattr(self, "_saving_fraction", None) or 0.0
+            fraction = min(1.0, max(fraction, previous))
             self._saving_fraction = fraction
-        else:
-            self._saving_fraction = None
+        # Étape sans mesure (conversion) : on garde la dernière valeur connue
+        # pour que le retour du cadrage ne fasse jamais reculer la barre.
         stage = session.get("message") or "Arrêt de la capture…"
         creator = f"@{session['creator']} · " if session.get("creator") else ""
         heading = "Sauvegarde avant fermeture" if self.closing else "Sauvegarde de la vidéo"

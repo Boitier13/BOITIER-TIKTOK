@@ -538,7 +538,9 @@ def test_saving_gauge_never_goes_backwards(app):
     app.saving_bar = FakeBar()
     app.saving_bar_mode = "determinate"
     app._saving_fraction = None
-    for valeur in (0.2, 0.5, 0.3, 0.9, 0.8, 1.0):
+    # Le None reproduit l'étape de conversion, sans mesure, qui précède le
+    # cadrage : il ne doit provoquer ni recul ni exception.
+    for valeur in (0.2, 0.5, None, 0.3, 0.9, None, 0.8, 1.0):
         app._update_saving_progress([{"creator": "alice", "state": "finalizing",
                                       "progress": valeur, "message": "Cadrage…",
                                       "started_at": time.monotonic()}])
