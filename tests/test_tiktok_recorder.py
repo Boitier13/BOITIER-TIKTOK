@@ -193,7 +193,8 @@ def test_cropping_is_off_by_default(tmp_path):
     calls = []
     import core.tiktok_recorder as module
     monkey = pytest.MonkeyPatch()
-    monkey.setattr(module, "crop_black_bars", lambda *a, **k: calls.append(a))
+    monkey.setattr(module, "crop_black_bars",
+                   lambda *a, **k: calls.append(a))
     try:
         def captured(user, room, urls, output):
             Path(output.replace("_flv.mp4", ".mp4")).write_bytes(b"video et audio")
@@ -211,7 +212,8 @@ def test_cropping_runs_when_the_option_is_enabled(tmp_path):
     calls = []
     import core.tiktok_recorder as module
     monkey = pytest.MonkeyPatch()
-    monkey.setattr(module, "crop_black_bars", lambda path, ffmpeg=None: calls.append(path))
+    monkey.setattr(module, "crop_black_bars",
+                   lambda path, ffmpeg=None, **k: calls.append(path))
     try:
         def captured(user, room, urls, output):
             Path(output.replace("_flv.mp4", ".mp4")).write_bytes(b"video et audio")

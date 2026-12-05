@@ -4,6 +4,20 @@ Updated automatically from published GitHub release notes, newest first.
 
 <!-- BEGIN AUTOMATED RELEASE NOTES -->
 
+## 1.4.4 — 2026-12-05
+
+- **Vraie jauge de progression** pendant le cadrage : la barre se remplit au
+  rythme réel du traitement au lieu de rebondir de gauche à droite.
+- FFmpeg est interrogé en mode `-progress` : chaque image traitée donne son
+  pourcentage, plafonné à 99 % tant que le fichier n'est pas écrit.
+- Durée de référence lue avec `ffmpeg` seul, sans dépendre de `ffprobe`.
+- La jauge ne recule jamais : une valeur inférieure à celle affichée est
+  ignorée.
+- Lecture des erreurs FFmpeg dans un fil dédié : un tampon plein ne peut plus
+  figer le traitement.
+- Aucun changement de comportement : sans bandes noires, la vidéo est toujours
+  publiée sans réencodage et la jauge n'apparaît pas.
+
 ## 1.4.3 — 2026-12-05
 
 - **Correction** : la case « Retirer les bandes noires » était placée après la

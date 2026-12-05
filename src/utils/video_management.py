@@ -3,6 +3,7 @@ import json
 import os
 import re
 import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -77,7 +78,97 @@ def detect_frame_size(path, ffmpeg=None):
     return None
 
 
-def crop_black_bars(path, ffmpeg=None, output=None, timeout=3600):
+def detect_duration(path, ffmpeg=None):
+    """Durée de la vidéo en secondes, lue avec ffmpeg seul (sans ffprobe).
+
+    Sans durée de référence, aucun pourcentage n'est calculable : la jauge
+    retomberait sur une animation d'attente. Une erreur de lecture ne doit
+    jamais empêcher le traitement.
+    """
+    probe = ffmpeg or "ffmpeg"
+    try:
+        result = subprocess.run([probe, "-hide_banner", "-i", str(path)],
+                                capture_output=True, stdin=subprocess.DEVNULL,
+                                creationflags=CREATE_NO_WINDOW, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    for line in result.stderr.decode(errors="replace").splitlines():
+        match = re.search(r"Duration:\s*(\d+):(\d{2}):(\d{2})\.(\d{2})", line)
+        if match:
+            hours, minutes, seconds, hundredths = (int(part) for part in match.groups())
+            total = hours * 3600 + minutes * 60 + seconds + hundredths / 100
+            return total if total > 0 else None
+    return None
+
+
+def _duration_seconds(path, ffmpeg=None):
+    """Durée en secondes : ffprobe quand il existe, sinon ffmpeg seul."""
+    duration = detect_duration(path, ffmpeg)
+    if duration:
+        return duration
+    info = probe_video(path, ffmpeg)
+    try:
+        return float(info["duration"]) if info.get("duration") else None
+    except (TypeError, ValueError):
+        return None
+
+
+def run_with_progress(command, duration, on_progress=None, timeout=3600):
+    """Exécute FFmpeg en rapportant son avancement réel, image par image.
+
+    FFmpeg écrit des lignes ``out_time_us=…`` sur sa sortie standard quand on lui
+    ajoute ``-progress pipe:1``. On les convertit en fraction de la durée totale,
+    ce qui donne une jauge honnête plutôt qu'une animation d'attente.
+
+    ``on_progress`` reçoit une valeur entre 0 et 1. Retourne ``(code, stderr)``.
+    L'échec de lecture de la progression ne doit jamais faire échouer le travail.
+    """
+    errors = []
+
+    def drain_stderr():
+        # Lu dans un fil dédié : un tampon d'erreur plein figerait FFmpeg, donc
+        # l'enregistrement. Une erreur de lecture ne doit rien interrompre.
+        try:
+            for raw in process.stderr:
+                errors.append(raw)
+                del errors[:-40]  # seules les dernières lignes servent au diagnostic
+        except (OSError, ValueError):
+            pass
+
+    try:
+        process = subprocess.Popen(command, stdin=subprocess.DEVNULL,
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                   creationflags=CREATE_NO_WINDOW, text=True,
+                                   encoding="utf-8", errors="replace", bufsize=1)
+    except OSError as exc:
+        return None, str(exc)
+
+    reader = threading.Thread(target=drain_stderr, daemon=True, name="FFmpeg-erreurs")
+    reader.start()
+    started = time.monotonic()
+    try:
+        for line in process.stdout:
+            if time.monotonic() - started > timeout:
+                process.kill()
+                return None, "Délai dépassé"
+            if on_progress is None or not duration:
+                continue
+            key, _, value = line.strip().partition("=")
+            if key != "out_time_us":
+                continue
+            try:
+                seconds = int(value) / 1_000_000
+            except (TypeError, ValueError):
+                continue
+            # Plafonné à 99 % : le passage à 100 % signale la fin réelle.
+            on_progress(max(0.0, min(0.99, seconds / duration)))
+    finally:
+        process.wait()
+        reader.join(timeout=5)
+    return process.returncode, "".join(errors)
+
+
+def crop_black_bars(path, ffmpeg=None, output=None, timeout=3600, progress=None):
     """Recadre la vidéo sur son contenu utile, sans toucher à l'audio.
 
     Retourne la taille recadrée ``(largeur, hauteur)`` si un recadrage a eu lieu,
@@ -112,17 +203,12 @@ def crop_black_bars(path, ffmpeg=None, output=None, timeout=3600):
     command = [ffmpeg or "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
                "-i", str(path), "-vf", f"crop={width}:{height}:{x}:{y}",
                "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
-               "-c:a", "copy", "-movflags", "+faststart", str(target)]
-    try:
-        result = subprocess.run(command, capture_output=True, stdin=subprocess.DEVNULL,
-                                creationflags=CREATE_NO_WINDOW, timeout=timeout)
-    except (OSError, subprocess.SubprocessError) as exc:
-        logger.warning("Cadrage impossible, vidéo d'origine conservée : %s", exc)
-        Path(target).unlink(missing_ok=True)
-        return None
-    if result.returncode or not Path(target).is_file() or Path(target).stat().st_size == 0:
-        logger.warning("Cadrage refusé par FFmpeg : %s",
-                       result.stderr.decode(errors="replace")[-800:])
+               "-c:a", "copy", "-movflags", "+faststart",
+               "-progress", "pipe:1", "-nostats", str(target)]
+    code, stderr = run_with_progress(command, _duration_seconds(path, ffmpeg),
+                                     on_progress=progress, timeout=timeout)
+    if code != 0 or not Path(target).is_file() or Path(target).stat().st_size == 0:
+        logger.warning("Cadrage refusé par FFmpeg : %s", (stderr or "")[-800:])
         Path(target).unlink(missing_ok=True)
         return None
     cropped = probe_video(target, ffmpeg)

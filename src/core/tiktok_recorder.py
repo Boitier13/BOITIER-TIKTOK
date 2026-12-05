@@ -165,13 +165,19 @@ class TikTokRecorder:
         """
         try:
             self._crop_progress("Analyse du cadrage…", 0.0)
-            size = crop_black_bars(path, self.ffmpeg_path)
+
+            def follow(fraction):
+                # Jauge réelle : FFmpeg donne l'image courante, on rapporte sa part.
+                self._crop_progress(
+                    f"Cadrage de la vidéo… {fraction:.0%}", fraction * 0.95)
+
+            size = crop_black_bars(path, self.ffmpeg_path, progress=follow)
             if size:
                 logger.info("Cadrage appliqué : %sx%s", size[0], size[1])
-                self._crop_progress(f"Bandes noires retirées ({size[0]}×{size[1]}).", 0.9)
+                self._crop_progress(f"Bandes noires retirées ({size[0]}×{size[1]}).", 0.97)
             else:
                 logger.info("Cadrage : aucune bande noire significative.")
-                self._crop_progress("Aucune bande noire à retirer.", 0.9)
+                self._crop_progress("Aucune bande noire à retirer.", 0.97)
         except Exception as exc:  # noqa: BLE001 - le cadrage ne doit rien casser
             logger.warning("Cadrage ignoré, vidéo d'origine conservée : %s", exc)
 
