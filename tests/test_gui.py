@@ -475,3 +475,44 @@ def test_creator_menu_offers_stop_for_a_running_session(app):
     labels = {label: state for label, state in menus[0].entries}
     assert any("Arrêter l'enregistrement de @alice" in k for k in labels)
     assert labels["Arrêter l'enregistrement de @alice"] == "normal"
+
+
+def test_cropping_switch_is_visible_without_scrolling(app):
+    """Le réglage de cadrage ne doit jamais être caché sous le bord visible.
+
+    Défaut réel constaté en 1.4.2 : la case était placée après la qualité dans
+    la zone défilante, donc invisible tant qu'on ne faisait pas défiler. Une
+    option qu'on ne voit pas n'existe pas.
+    """
+    assert app.crop_switch.winfo_manager() == "pack"
+    assert app.crop_switch.cget("text") == "Retirer les bandes noires"
+    # Elle doit partager le même conteneur fixe que le bouton de démarrage,
+    # et non la zone défilante.
+    assert app.crop_switch.master is app.start_button.master
+
+
+def test_cropping_switch_defaults_to_off_and_reaches_the_manager(app):
+    assert app.crop_black_bars.get() is False
+    app.target.set("@alice")
+    app.start()
+    assert app.manager.options[-1]["crop_black_bars"] is False
+    app.crop_black_bars.set(True)
+    app.target.set("@bob")
+    app.start()
+    assert app.manager.options[-1]["crop_black_bars"] is True
+
+
+def test_cropping_choice_survives_a_restart(monkeypatch, tmp_path, gui_root):
+    monkeypatch.setattr(gui, "MultiRecorder", FakeManager)
+    monkeypatch.setattr(gui, "CreatorStatusChecker", FakeChecker)
+    first = gui.RecorderApp(tk.Toplevel(gui_root), tmp_path)
+    first.crop_black_bars.set(True)
+    first._save_settings()
+    second = gui.RecorderApp(tk.Toplevel(gui_root), tmp_path)
+    try:
+        assert second.crop_black_bars.get() is True
+        assert json.loads((tmp_path / "gui-settings.json").read_text(
+            encoding="utf-8"))["crop_black_bars"] is True
+    finally:
+        first.checker.stop()
+        second.checker.stop()

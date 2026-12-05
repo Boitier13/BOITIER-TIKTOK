@@ -4,6 +4,16 @@ Updated automatically from published GitHub release notes, newest first.
 
 <!-- BEGIN AUTOMATED RELEASE NOTES -->
 
+## 1.4.3 — 2026-12-05
+
+- **Correction** : la case « Retirer les bandes noires » était placée après la
+  qualité dans la zone défilante, donc invisible tant qu'on ne faisait pas
+  défiler la barre latérale. Elle est désormais juste au-dessus du bouton
+  « Démarrer l'enregistrement », toujours visible.
+- Trois tests d'interface ajoutés : visibilité sans défilement, valeur par
+  défaut désactivée et transmission au processus d'enregistrement, mémorisation
+  entre deux lancements.
+
 ## 1.4.2 — 2026-12-05
 
 [Release notes and downloads](https://github.com/Boitier13/BOITIER-TIKTOK/releases/tag/v1.4.2)
