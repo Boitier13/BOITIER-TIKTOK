@@ -164,14 +164,19 @@ def test_stop_selected_is_independent(app):
 
 
 @pytest.mark.parametrize("value", ["-5", "abc"])
-def test_invalid_duration_is_refused_without_dialog(app, monkeypatch, value):
-    # La durée est validée avant tout ajout : jamais de boîte de dialogue ici.
+def test_invalid_duration_is_refused_before_any_recording(app, monkeypatch, value):
+    # Une durée invalide est signalée à l'utilisateur et rien ne démarre :
+    # le créateur ne doit pas être ajouté ni un processus lancé.
+    dialogues = []
     monkeypatch.setattr(gui.messagebox, "showerror",
-                        lambda *a, **k: (_ for _ in ()).throw(AssertionError("dialogue")))
+                        lambda title, message, **k: dialogues.append((title, message)))
     app.duration.set(value)
     app.start()
+    assert len(dialogues) == 1
+    assert "durée" in dialogues[0][1].lower()
     assert "durée" in app.notice.get().lower()
-    assert app.manager.options == []  # rien n'a été lancé
+    assert app.manager.options == []
+    assert app.history.creators == []
 
 
 def test_check_now_checks_saved_creators(app):
@@ -347,7 +352,18 @@ def test_gui_keeps_elapsed_time_frozen_once_finished(app, monkeypatch):
     assert app._elapsed(50.0, 70.0) == "00:00:20"
 
 
-def test_generic_failure_updates_idle_badge(app):
-    app.state = "error"
+def test_generic_failure_keeps_the_error_badge(app):
+    # Un échec signalé par le worker laisse le badge en erreur, même après un
+    # nouveau passage de la boucle de contrôle.
+    app._event(dict(type="state", creator="alice", state="error", message="Échec de la capture"))
+    assert app.status_text.get() == "À vérifier"
     app._set_controls()
-    assert app.status_text.get() != "Prêt à enregistrer"
+    assert app.status_text.get() == "À vérifier"
+
+
+def test_login_failure_shows_connection_badge(app):
+    app._event(dict(type="state", creator="alice", state="error",
+                    message="Connexion requise : cookies absents"))
+    assert app.status_text.get() == "Connexion requise"
+    app._set_controls()
+    assert app.status_text.get() == "Connexion requise"
