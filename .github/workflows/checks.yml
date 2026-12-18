@@ -36,7 +36,21 @@ jobs:
       - name: Prepare verified video engine for integration tests
         shell: pwsh
         run: |
-          $engine = python -c "import sys;sys.path.insert(0,'src');from video_engine import ensure_ffmpeg;print(ensure_ffmpeg('build/ci-engine'))"
+          # Le moteur vient d'un site tiers : une panne de quelques secondes ne
+          # doit pas faire échouer toute la vérification. Trois tentatives, avec
+          # une pause, puis abandon explicite.
+          $attempt = 0
+          $engine = $null
+          while (-not $engine) {
+            $attempt++
+            $engine = python -c "import sys;sys.path.insert(0,'src');from video_engine import ensure_ffmpeg;print(ensure_ffmpeg('build/ci-engine'))"
+            if ($LASTEXITCODE -ne 0 -or -not $engine) {
+              $engine = $null
+              if ($attempt -ge 3) { throw "Moteur vidéo indisponible après $attempt tentatives" }
+              Write-Host "Téléchargement impossible (tentative $attempt), nouvelle tentative dans 20 s."
+              Start-Sleep -Seconds 20
+            }
+          }
           Split-Path $engine | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Regression tests
         run: python -m pytest -q -rf
