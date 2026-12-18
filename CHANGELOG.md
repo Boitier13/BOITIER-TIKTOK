@@ -4,6 +4,24 @@ Updated automatically from published GitHub release notes, newest first.
 
 <!-- BEGIN AUTOMATED RELEASE NOTES -->
 
+## 1.4.5 — 2026-12-05
+
+- **Connexion TikTok automatique** : l'application lit la session TikTok déjà
+  ouverte dans Edge, sans extension ni fichier JSON à exporter puis importer.
+  Les cookies sont déchiffrés par Windows (DPAPI et AES-GCM fournis par le
+  système, aucune dépendance ajoutée) et ne sont jamais journalisés.
+- Le bouton **Connexion TikTok** était placé dans la zone défilante du panneau
+  de gauche, donc invisible alors que les messages d'erreur demandaient de
+  l'ouvrir. Il est désormais fixé au-dessus de la case de cadrage.
+- Si Edge est ouvert, il verrouille ses cookies : le message le dit clairement
+  au lieu d'échouer sans explication.
+- Chrome 127 et suivants protègent leurs cookies par un chiffrement que
+  l'application ne peut pas lire ; le message propose Edge, et l'import manuel
+  reste disponible dans les deux cas.
+- Tests ajoutés : sélection des cookies TikTok, base verrouillée par le
+  navigateur, profils ordonnés, refus explicite du format v20, et vérification
+  réelle du déchiffrement DPAPI et AES-GCM sous Windows.
+
 ## 1.4.4 — 2026-12-05
 
 - **Vraie jauge de progression** pendant le cadrage : la barre se remplit au

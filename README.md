@@ -58,7 +58,8 @@ l'aperçu du ZIP.
 - **Dossier de destination** libre, avec contrôle de l'espace disque.
 - **Fiabilité** : sauvegarde progressive, dossier de récupération en cas
   d'incident, exports atomiques et arrêt propre.
-- **Connexion TikTok** par export de cookies Chrome lorsque TikTok l'exige.
+- **Connexion TikTok automatique** : l'application lit la session déjà ouverte
+  dans Edge, sans extension ni fichier à manipuler.
 - **Interface entièrement en français**, thème clair ou sombre.
 
 ## Où sont enregistrées les vidéos
@@ -117,13 +118,34 @@ processus et peut être arrêté indépendamment des autres.
 ## Si TikTok demande une connexion
 
 Certains LIVE ou certaines régions exigent une session TikTok. L'application
-fournit une petite extension Chrome **auditable**, limitée à TikTok.
+reprend celle de votre navigateur : **aucune extension, aucun fichier à
+manipuler**.
+
+1. Connectez-vous à TikTok dans **Edge** (ou Chrome) et ouvrez le LIVE du
+   créateur pour vérifier que vous y avez accès.
+2. **Fermez le navigateur** : il verrouille le fichier de ses cookies.
+3. Dans l'application, cliquez sur **Connexion TikTok**, puis sur
+   **Connexion automatique**.
+4. Relancez l'enregistrement.
+
+La session est relue à chaque connexion automatique : si TikTok l'expire,
+connectez-vous de nouveau dans le navigateur et recliquez sur le bouton.
+
+Windows protège ces cookies par le compte utilisateur courant : la lecture
+n'est possible que depuis votre propre session Windows. Aucune valeur n'est
+écrite dans le journal. Chrome, à partir de sa version 127, protège ses cookies
+par un chiffrement que l'application ne peut pas lire ; Edge reste compatible,
+et l'import manuel décrit ci-dessous reste disponible dans les deux cas.
+
+### Import manuel (si la connexion automatique échoue)
+
+L'application fournit une petite extension **auditable**, limitée à TikTok.
 
 1. Dans l'application, cliquez sur **Connexion TikTok → Ouvrir le dossier de l'exportateur**.
-2. Dans Chrome : `chrome://extensions`, activez le **mode développeur**, puis
-   **Charger l'extension non empaquetée** et sélectionnez le dossier
-   `tiktok-cookie-exporter`.
-3. Connectez-vous à TikTok dans Chrome et vérifiez que vous voyez bien le LIVE.
+2. Dans le navigateur : `edge://extensions` (ou `chrome://extensions`), activez le
+   **mode développeur**, puis **Charger l'extension non empaquetée** et
+   sélectionnez le dossier `tiktok-cookie-exporter`.
+3. Connectez-vous à TikTok et vérifiez que vous voyez bien le LIVE.
 4. Ouvrez **Exportateur de connexion TikTok** depuis le menu des extensions et
    cliquez sur **Exporter la connexion TikTok**.
 5. Dans la fenêtre **Connexion TikTok** de l'application, cliquez sur

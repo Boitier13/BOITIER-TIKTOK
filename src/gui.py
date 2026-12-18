@@ -26,6 +26,7 @@ from core.recording_library import (RecordingIndex, format_duration, format_qual
 from creator_monitor import CreatorHistory, CreatorStatusChecker
 from gui_backend import parse_target
 from multi_backend import MultiRecorder
+from utils.browser_login import BrowserLoginError, read_browser_login
 from utils.login_store import has_login, load_login_settings, read_cookie_export, save_login_settings
 from app_paths import application_dir, data_dir, default_recordings_dir
 
@@ -581,7 +582,11 @@ class RecorderApp:
                 self.status_text.set("À vérifier")
                 if any(text in message.lower() for text in ("login", "connexion", "cookie")):
                     self.status_text.set("Connexion requise")
-                    self.notice.set("Ouvrez « Connexion TikTok », importez vos cookies Chrome, puis réessayez.")
+                    # La cause exacte est conservée : un conseil générique qui
+                    # remplace le message d'origine empêche tout diagnostic.
+                    self.notice.set(
+                        (f"{message} Cliquez sur « Connexion TikTok », puis sur "
+                         "« Connexion automatique ».")[:200])
             if self.state in ("finished", "error"):
                 self._scan_recordings()
             self._set_controls()
@@ -732,6 +737,28 @@ class RecorderApp:
         self._refresh_login_status()
         self.notice.set("Connexion TikTok enregistrée. Démarrez un enregistrement pour vérifier l'accès.")
 
+    def _auto_login(self):
+        """Lit la session TikTok déjà présente dans Edge, sans manipulation."""
+        if self.manager.is_running:
+            self.notice.set("Terminez l'enregistrement en cours avant de changer la connexion TikTok.")
+            return False
+        try:
+            cookies, browser = read_browser_login()
+        except BrowserLoginError as exc:
+            self.notice.set(str(exc)[:220])
+            self._append_log(f"Connexion automatique : {exc}")
+            return False
+        try:
+            save_login_settings(self.root_dir, cookies)
+        except (OSError, ValueError) as exc:
+            self.notice.set(f"Connexion TikTok non enregistrée : {exc}")
+            return False
+        self._refresh_login_status()
+        self.notice.set(f"Connexion TikTok récupérée depuis {browser}. "
+                        f"Vous pouvez enregistrer.")
+        self._append_log(f"Connexion TikTok récupérée depuis {browser}.")
+        return True
+
     def _login(self):
         if self.manager.is_running:
             return
@@ -742,17 +769,32 @@ class RecorderApp:
         dialog.resizable(False, False)
         box = ttk.Frame(dialog, style="Card.TFrame", padding=24)
         box.pack(fill="both", expand=True)
-        ttk.Label(box, text="Utiliser votre connexion TikTok de Chrome",
+        ttk.Label(box, text="Utiliser votre connexion TikTok d'Edge",
                   font=("Segoe UI", 15, "bold")).pack(anchor="w")
-        ttk.Label(box, textvariable=self.login_text, style="Muted.TLabel").pack(anchor="w", pady=(7, 17))
+        ttk.Label(box, textvariable=self.login_text, style="Muted.TLabel").pack(anchor="w", pady=(7, 14))
+
+        def automatic():
+            if self._auto_login():
+                dialog.destroy()
+
+        Button(box, text="Connexion automatique", style="Start.TButton",
+               command=automatic).pack(anchor="w", pady=(0, 6))
+        ttk.Label(box, text=(
+            "L'application lit la session TikTok déjà ouverte dans Edge. "
+            "Aucune extension à installer, aucun fichier à manipuler.\n"
+            "Si Edge est ouvert, fermez-le d'abord : il verrouille ses cookies."),
+            style="Muted.TLabel", wraplength=650).pack(anchor="w", pady=(0, 16))
+
+        ttk.Label(box, text="Ou, à la main, en important un export de cookies :",
+                  style="Muted.TLabel").pack(anchor="w", pady=(0, 6))
         instructions = (
-            "1. Dans Chrome, ouvrez chrome://extensions et activez le mode développeur.\n"
+            "1. Dans Edge, ouvrez edge://extensions et activez le mode développeur.\n"
             "2. Choisissez « Charger l'extension non empaquetée » et sélectionnez le dossier ci-dessous.\n"
-            "3. Connectez-vous à TikTok dans Chrome et ouvrez le LIVE du créateur.\n"
+            "3. Connectez-vous à TikTok dans Edge et ouvrez le LIVE du créateur.\n"
             "4. Cliquez sur l'extension TikTok Login Exporter, puis Export TikTok login.\n"
             "5. Importez le fichier JSON téléchargé ici, puis démarrez l'enregistrement."
         )
-        ttk.Label(box, text=instructions, justify="left", wraplength=650).pack(anchor="w", pady=(0, 16))
+        ttk.Label(box, text=instructions, justify="left", wraplength=650).pack(anchor="w", pady=(0, 12))
         actions = ttk.Frame(box, style="Card.TFrame")
         actions.pack(fill="x", pady=(0, 12))
 

@@ -8,7 +8,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "1.4.4"
+VERSION = "1.4.5"
 SOURCE_FOLDERS = ("src", "tests", "tools", "packaging", "assets", "browser-extension", "docs", "THIRD-PARTY-LICENSES", ".github")
 # Fichiers de développement : présents dans le dépôt, hors archives livrées.
 SOURCE_EXCLUDED = ("apercu-interface.html",)

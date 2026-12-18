@@ -547,3 +547,38 @@ def test_saving_gauge_never_goes_backwards(app):
     assert vus, "la jauge doit recevoir des valeurs"
     assert all(gauche <= droite for gauche, droite in zip(vus, vus[1:])), vus
     assert vus[-1] == 1.0
+
+
+def test_login_button_is_visible_without_scrolling(app):
+    """Le message d'erreur renvoie à ce bouton : il doit toujours être visible.
+
+    Défaut réel constaté en 1.4.4 : « Connexion TikTok » vivait dans la zone
+    défilante, sous « Qualité vidéo ». L'aide affichée demandait de l'ouvrir
+    alors qu'il était hors écran.
+    """
+    assert app.login_button.winfo_manager() == "pack"
+    assert app.login_button.cget("text") == "Connexion TikTok"
+    assert app.login_button.master is app.start_button.master
+
+
+def test_error_message_points_to_the_automatic_login(app):
+    app._event(dict(type="state", creator="alice", state="error",
+                    message="Une connexion TikTok est requise."))
+    assert "Connexion automatique" in app.notice.get()
+
+
+def test_automatic_login_saves_the_browser_session(app, monkeypatch):
+    monkeypatch.setattr(gui, "read_browser_login",
+                        lambda: ({"sessionid_ss": "SESSION_TEST"}, "Edge"))
+    assert app._auto_login() is True
+    assert "Edge" in app.notice.get()
+    saved = app.root_dir / "src" / "cookies.local.json"
+    assert json.loads(saved.read_text(encoding="utf-8")) == {"sessionid_ss": "SESSION_TEST"}
+
+
+def test_automatic_login_explains_a_missing_session(app, monkeypatch):
+    def refuse():
+        raise gui.BrowserLoginError("Aucune session TikTok trouvée.")
+    monkeypatch.setattr(gui, "read_browser_login", refuse)
+    assert app._auto_login() is False
+    assert "Aucune session TikTok trouvée." in app.notice.get()

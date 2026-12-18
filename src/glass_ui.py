@@ -275,7 +275,7 @@ def build_shell(app):
     label(footer, variable=app.notice, size=11, muted=True, wraplength=760).pack(side="left")
     Button(footer, text="Lire le dernier", width=120,
            command=app._play_latest).pack(side="right")
-    label(footer, "1.4.4", size=11, muted=True).pack(side="right", padx=12)
+    label(footer, "1.4.5", size=11, muted=True).pack(side="right", padx=12)
 
     body = ctk.CTkFrame(outer, fg_color="transparent")
     body.pack(fill="both", expand=True)
@@ -297,6 +297,12 @@ def build_shell(app):
 
     fixed_actions = ctk.CTkFrame(sidebar, fg_color="transparent")
     fixed_actions.pack(side="bottom", fill="x", padx=24, pady=(8, 18))
+    # La connexion TikTok reste hors de la zone défilante : les messages
+    # d'erreur renvoient à ce bouton, il doit donc être visible sans défiler.
+    app.login_button = Button(fixed_actions, text="Connexion TikTok", command=app._login)
+    app.login_button.pack(fill="x", pady=(0, 3))
+    label(fixed_actions, variable=app.login_text, size=11, muted=True,
+          wraplength=275, justify="left").pack(fill="x", pady=(0, 9))
     # Case de cadrage juste au-dessus du démarrage : jamais masquée, même avec
     # une petite fenêtre, puisqu'elle ne dépend pas de la zone défilante.
     app.crop_switch = PillSwitch(fixed_actions, text="Retirer les bandes noires",
@@ -351,14 +357,7 @@ def build_shell(app):
     put(label(setup, "En secondes. 0 = jusqu'à la fin du LIVE ou jusqu'à l'arrêt.",
               muted=True, size=11, wraplength=275, justify="left"), (0, 16))
 
-    actions = ctk.CTkFrame(setup, fg_color="transparent")
-    put(actions)
-    actions.columnconfigure((0, 1), weight=1, uniform="actions")
-    app.options_button = Button(actions, text="Réglages", width=90, command=app._options)
-    app.options_button.grid(row=0, column=0, sticky="ew", padx=(0, 6))
-    app.login_button = Button(actions, text="Connexion TikTok", width=90, command=app._login)
-    app.login_button.grid(row=0, column=1, sticky="ew")
-    put(label(setup, variable=app.login_text, size=11, muted=True, wraplength=275), (0, 12))
+    app.options_button = put(Button(setup, text="Réglages", command=app._options), (0, 4))
 
     app.inputs = (app.target_entry, app.options_button)
     right = Tabs(body)
