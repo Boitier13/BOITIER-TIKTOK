@@ -20,6 +20,8 @@ from glass_ui import Button, Entry, PillSwitch, ChoicePills, build_shell, palett
 from glass_ui import label as native_label
 from glass_ui import CARD as CTK_CARD
 from glass_ui import attach_log_menu, configure_if_changed, set_if_changed
+import updater
+from version import __version__
 
 from core.recording_library import (RecordingIndex, format_duration, format_quality,
                                     format_size, scan_recordings)
@@ -43,6 +45,9 @@ class RecorderApp:
     def __init__(self, root, root_dir=ROOT_DIR):
         self.root, self.root_dir = root, Path(root_dir)
         self.events = queue.Queue()
+        # Résultats du fil de mise à jour : exécutés dans le fil graphique par
+        # `_tick`, comme les événements des enregistrements.
+        self.update_actions = queue.Queue()
         self.settings_path = self.root_dir / "gui-settings.json"
         self.state = "ready"
         self.closing = False
@@ -86,6 +91,11 @@ class RecorderApp:
         self.notice = tk.StringVar(value="Saisissez un créateur, puis démarrez l'enregistrement.")
         self.login_text = tk.StringVar(value="Connexion TikTok : non configurée")
         self._refresh_login_status()
+        self.version_text = tk.StringVar(value=__version__)
+        self.update_manifest = None
+        self.update_archive = None
+        self.update_button = None
+        self._update_step = -1
 
         root.title("BOITIER TIKTOK LIVE")
         scale = root._get_window_scaling() if hasattr(root, "_get_window_scaling") else 1
@@ -101,7 +111,89 @@ class RecorderApp:
         self._scan_recordings()
         self._refresh_creators()
         self._request_storage_check()
+        message = updater.announce_success()
+        if message:
+            self._append_log(message)
         root.after(150, self._tick)
+        # Première recherche différée : le démarrage ne doit pas attendre le réseau.
+        root.after(12000, self._check_updates)
+
+
+    # ------------------------------------------------------------ mises à jour
+    UPDATES_INTERVAL_MS = 4 * 60 * 60 * 1000
+
+    def _post(self, callback):
+        """Dépose un résultat de fil de fond pour le fil graphique."""
+        self.update_actions.put(callback)
+
+    def _check_updates(self):
+        if not updater.enabled():
+            self._append_log("Mises à jour désactivées (version de développement).")
+            return
+        self._append_log(f"Recherche d'une mise à jour… version actuelle {updater.current_version()}.")
+        self._update_step = -1
+        threading.Thread(target=self._update_worker, daemon=True).start()
+        self.root.after(self.UPDATES_INTERVAL_MS, self._check_updates)
+
+    def _update_worker(self):
+        """Comparaison, téléchargement et vérification : hors du fil graphique."""
+        try:
+            manifest = updater.fetch_manifest()
+            if not manifest:
+                self._post(lambda: self._append_log("Aucune mise à jour disponible."))
+                return
+            self._post(lambda: self._append_log(
+                f"Mise à jour {manifest['version']} disponible. Téléchargement en arrière-plan…"))
+            archive = updater.download(manifest, updater.updates_folder(),
+                                       on_progress=self._update_progress)
+        except Exception as exc:  # noqa: BLE001 - un échec réseau ne doit rien bloquer
+            # La variable d'exception disparaît à la sortie du bloc : elle est
+            # fixée comme valeur par défaut, sinon le rappel différé échouerait.
+            self._post(lambda error=str(exc): self._append_log(f"Mise à jour : {error}"))
+            return
+        self._post(lambda: self._update_ready(manifest, archive))
+
+    def _update_progress(self, fraction):
+        step = int(fraction * 10)
+        if step <= self._update_step:
+            return
+        self._update_step = step
+        percent = int(fraction * 100)
+        self._post(lambda: self._append_log(f"Téléchargement de la mise à jour… {percent} %"))
+
+    def _update_ready(self, manifest, archive):
+        self.update_manifest, self.update_archive = manifest, archive
+        self.notice.set(f"Mise à jour {manifest['version']} prête. "
+                        f"Cliquez sur « Installer la mise à jour ».")
+        self._append_log(f"Mise à jour {manifest['version']} prête à installer.")
+        if self.update_button is not None:
+            self.update_button.configure(text=f"Installer la mise à jour {manifest['version']}")
+            if not self.update_button.winfo_manager():
+                self.update_button.pack(side="right", padx=(0, 8))
+
+    def _install_update(self):
+        manifest = self.update_manifest
+        if not manifest or not self.update_archive:
+            return
+        if self.manager.is_running or self.closing:
+            self.notice.set("Terminez les enregistrements avant d'installer la mise à jour.")
+            return
+        if not messagebox.askyesno(
+                "Installer la mise à jour",
+                f"L'application va se fermer, s'installer en version {manifest['version']} "
+                "puis redémarrer.\n\n"
+                "Vos enregistrements, réglages et données sont conservés.\n\n"
+                "Continuer ?", parent=self.root):
+            return
+        self._append_log("Installation de la mise à jour…")
+        try:
+            updater.launch_helper(self.update_archive)
+        except (updater.UpdateError, OSError) as exc:
+            self.notice.set(str(exc))
+            self._append_log(f"Mise à jour impossible : {exc}")
+            return
+        self.checker.stop()
+        self.root.destroy()
 
     # ------------------------------------------------------------- préférences
     def _load_settings(self):
@@ -689,6 +781,15 @@ class RecorderApp:
         try:
             for _ in range(200):
                 self._event(self.events.get_nowait())
+        except queue.Empty:
+            pass
+        try:
+            for _ in range(32):
+                callback = self.update_actions.get_nowait()
+                try:
+                    callback()
+                except (tk.TclError, RuntimeError):
+                    pass  # fenêtre déjà fermée : plus rien à afficher
         except queue.Empty:
             pass
         self._refresh_creators()

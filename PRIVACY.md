@@ -14,6 +14,11 @@ ni micro, ni démarrage automatique, ni envoi automatique des enregistrements.
 - `www.gyan.dev` : téléchargement unique et épinglé de FFmpeg si aucun moteur
   n'est disponible. L'empreinte SHA-256 complète est vérifiée avant toute
   extraction d'exécutable.
+- `github.com` et son stockage de releases : vérification des mises à jour,
+  douze secondes après le démarrage puis toutes les quatre heures, et
+  téléchargement de l'archive quand une version plus récente existe. Aucune
+  donnée locale n'est envoyée : seule une requête de lecture est faite. Les
+  mises à jour sont désactivées lorsque l'application tourne depuis les sources.
 
 Toute requête Internet révèle l'adresse IP et l'agent utilisateur au service
 destinataire. TikTok peut associer une requête authentifiée à un compte.
