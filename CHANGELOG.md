@@ -4,6 +4,28 @@ Updated automatically from published GitHub release notes, newest first.
 
 <!-- BEGIN AUTOMATED RELEASE NOTES -->
 
+## 1.4.6 — 2026-12-05
+
+- **Mises à jour automatiques** : l'application compare sa version à
+  `latest.json` publié avec chaque release, télécharge l'archive en
+  arrière-plan et propose un bouton d'installation. Plus besoin de surveiller la
+  page des releases ni de recopier ses données à la main.
+- Vérification douze secondes après le démarrage, puis toutes les quatre
+  heures ; chaque étape est écrite en clair dans le Journal.
+- L'archive est vérifiée par empreinte SHA-256 avant utilisation ; un fichier
+  corrompu est supprimé au lieu d'être installé.
+- Le remplacement des fichiers est confié à un petit programme séparé
+  (`update-helper.exe`) qui attend la fermeture de l'application, installe la
+  nouvelle version et la relance.
+- L'ancienne version est restaurée automatiquement si la nouvelle ne démarre
+  pas : un signal de démarrage réussi conditionne sa suppression.
+- Le dossier `data` est déplacé intact ; aucune donnée n'est lue ni réécrite.
+- Jamais d'installation pendant un enregistrement, jamais sans confirmation.
+- Mises à jour désactivées en version de développement.
+- La version n'existe plus qu'à un seul endroit (`src/version.py`) ; un test
+  vérifie sa cohérence avec `pyproject.toml`, l'interface et les notes de
+  version.
+
 ## 1.4.5 — 2026-12-05
 
 - **Connexion TikTok automatique** : l'application lit la session TikTok déjà

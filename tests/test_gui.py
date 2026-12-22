@@ -582,3 +582,42 @@ def test_automatic_login_explains_a_missing_session(app, monkeypatch):
     monkeypatch.setattr(gui, "read_browser_login", refuse)
     assert app._auto_login() is False
     assert "Aucune session TikTok trouvée." in app.notice.get()
+
+
+def test_footer_shows_the_real_product_version(app):
+    assert app.version_text.get() == gui.__version__
+    assert app.update_button.cget("text") == "Installer la mise à jour"
+
+
+def test_update_button_stays_hidden_until_an_update_is_ready(app):
+    assert app.update_button.winfo_manager() == ""  # construit mais pas affiché
+    app._update_ready({"version": "9.9.9"}, Path("archive.zip"))
+    assert app.update_button.winfo_manager() == "pack"
+    assert "9.9.9" in app.update_button.cget("text")
+    assert "9.9.9" in app.notice.get()
+
+
+def test_update_is_never_installed_during_a_recording(app, monkeypatch):
+    app.target.set("@alice")
+    app.start()
+    app.update_manifest = {"version": "9.9.9"}
+    app.update_archive = Path("archive.zip")
+    monkeypatch.setattr(gui.messagebox, "askyesno",
+                        lambda *a, **k: pytest.fail("aucune question ne doit être posée"))
+    app._install_update()
+    assert "Terminez les enregistrements" in app.notice.get()
+
+
+def test_updates_are_announced_as_disabled_in_development(app, monkeypatch):
+    monkeypatch.setattr(gui.updater, "enabled", lambda: False)
+    app._check_updates()
+    assert "désactivées" in app.log.get("1.0", "end")
+
+
+def test_worker_results_reach_the_interface_through_the_queue(app):
+    """Le fil de mise à jour ne touche jamais Tk directement."""
+    seen = []
+    app._post(lambda: seen.append("exécuté"))
+    assert seen == []          # rien ne s'exécute hors du fil graphique
+    app._tick()
+    assert seen == ["exécuté"]

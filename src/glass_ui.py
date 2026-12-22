@@ -275,7 +275,11 @@ def build_shell(app):
     label(footer, variable=app.notice, size=11, muted=True, wraplength=760).pack(side="left")
     Button(footer, text="Lire le dernier", width=120,
            command=app._play_latest).pack(side="right")
-    label(footer, "1.4.5", size=11, muted=True).pack(side="right", padx=12)
+    label(footer, variable=app.version_text, size=11, muted=True).pack(side="right", padx=12)
+    # Bouton masqué tant qu'aucune mise à jour n'est prête : il apparaît dans le
+    # pied de page, toujours visible, sans jamais déplacer le reste de l'écran.
+    app.update_button = Button(footer, text="Installer la mise à jour",
+                               style="Start.TButton", command=app._install_update)
 
     body = ctk.CTkFrame(outer, fg_color="transparent")
     body.pack(fill="both", expand=True)

@@ -158,6 +158,26 @@ arrière-plan, ni statistiques, ni envoi vers Internet. Source complète dans
 [`browser-extension/tiktok-cookie-exporter`](browser-extension/tiktok-cookie-exporter).
 Importer des cookies ne donne pas accès à un LIVE que le compte ne peut pas regarder.
 
+## Mises à jour
+
+L'application se met à jour seule : elle vérifie douze secondes après son
+démarrage, puis toutes les quatre heures, si une version plus récente existe.
+L'archive se télécharge en arrière-plan et un bouton **« Installer la mise à
+jour »** apparaît en bas de la fenêtre quand elle est prête.
+
+- Rien ne s'installe sans votre accord, et jamais pendant un enregistrement.
+- L'archive est vérifiée par son empreinte SHA-256 avant utilisation.
+- Le dossier `data` est déplacé intact : réglages, liste des créateurs et
+  connexion TikTok sont conservés.
+- L'ancienne version est conservée jusqu'au premier démarrage réussi de la
+  nouvelle ; si celui-ci échoue, elle est restaurée et relancée automatiquement.
+- Les mises à jour sont désactivées quand l'application tourne depuis les
+  sources (`Start.pyw`, `Run from source.cmd`).
+
+Chaque release publie un fichier `latest.json` qui décrit la version, l'adresse
+de l'archive et son empreinte. Sans ce fichier, aucune mise à jour n'est
+proposée : l'intégration continue refuse de publier une release qui l'omettrait.
+
 ## Fichiers, réglages et mises à jour
 
 L'application crée un dossier **`data`** à côté de l'exécutable. Les vidéos vont
